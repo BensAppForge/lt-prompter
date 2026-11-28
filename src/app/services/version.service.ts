@@ -317,6 +317,23 @@ export class VersionService {
         • Installierte Apps erhalten Aktualisierungen wieder zuverlässig
       `.trim(),
     },
+    {
+      id: 26,
+      versionNumber: '1.10.0',
+      releaseDate: new Date('2026-11-28'),
+      shortDescription: 'Wortfeld zu einem Thema, Korrektur für Lernende, fokussierte Prompts',
+      longDescription: `
+        • Wortfelder: Neue Grundlage „Thema (ohne Quelle)" – Sie beschreiben das Wortfeld kurz in einem Textfeld, eine Quelle ist nicht nötig
+        • Wortfelder: Der Prompt gibt der KI genau eine Darstellung vor (Tabelle mit vier festen Spalten oder Mindmap-Markdown im Codeblock) und regelt Auswahl, Grundform und Umfang der Einträge
+        • Korrektur: Neue Einstellung „Für Lernende" – eine reduzierte Seite zum selbstständigen Üben mit wenigen Fehlerschwerpunkten (3–10), zuerst einem Tipp und der Lösung erst nach Antippen, zwei Stärken und einem Übungstipp, ohne Fehlerstatistik
+        • Korrektur: Die Hinweise für Lernende erscheinen wahlweise in der Zielsprache oder auf Deutsch
+        • Korrektur: Der Prompt ist nicht mehr auf Gemini zugeschnitten und funktioniert mit jedem KI-Tool, das HTML-Seiten als Vorschau anzeigt; andernfalls liefert die KI den HTML-Code
+        • Persona-Chat: Eigenes Stopp-Wort oder eigener Stopp-Satz zum Beenden des Gesprächs
+        • Fokussierte Prompts: Korrektur und Wortfelder enthalten nur noch die Vorgaben für das gewählte Niveau und die gewählte Darstellung statt aller Möglichkeiten
+        • Grammatik: Hinweise zu einem Phänomen werden der KI als Anmerkung erklärt und nur erwähnt, wenn Sie welche eingeben
+        • Bereits gespeicherte Prompts bleiben unverändert – öffnen Sie sie im Editor und generieren Sie sie neu, um die neue Fassung zu erhalten
+      `.trim(),
+    },
   ];
 
   constructor() {

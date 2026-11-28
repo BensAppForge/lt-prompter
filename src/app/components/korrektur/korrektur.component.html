@@ -63,9 +63,57 @@
           </mat-form-field>
         </div>
 
+        <div class="audience-section">
+          <span class="field-label" id="korrektur-audience-label">Für wen ist die Korrektur?</span>
+          <mat-button-toggle-group formControlName="audience" aria-labelledby="korrektur-audience-label">
+            @for (option of audiences; track option.value) {
+              <mat-button-toggle [value]="option.value">{{ option.label }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+          <p class="field-hint">{{ audienceHint() }}</p>
+        </div>
+
+        @if (isLearnerMode()) {
+          <div class="item-count-section">
+            <div class="count-row">
+              <span class="count-label">Anzahl der Fehlerschwerpunkte</span>
+              <mat-slider [min]="focusLimits.min" [max]="focusLimits.max" step="1" discrete class="count-slider">
+                <input matSliderThumb [value]="focusPoints()" (valueChange)="focusPoints.set($event)"
+                  aria-label="Anzahl der Fehlerschwerpunkte" />
+              </mat-slider>
+              <span class="count-value">{{ focusPoints() }}</span>
+            </div>
+            <p class="count-hint">
+              Gleichartige Fehler zählen als ein Schwerpunkt; alles Weitere bleibt unmarkiert. Hinweis: KI-Modelle
+              halten sich in der Regel, aber nicht garantiert, exakt an diese Vorgabe.
+            </p>
+          </div>
+
+          <div class="feedback-section">
+            <mat-checkbox formControlName="revealOnTap" color="primary">
+              Korrektur erst nach Antippen zeigen (zuerst nur ein Tipp)
+            </mat-checkbox>
+          </div>
+
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Sprache der Hinweise</mat-label>
+              <mat-select formControlName="hintLanguage">
+                @for (option of hintLanguages; track option.value) {
+                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
+
         <div class="feedback-section">
           <mat-checkbox formControlName="includeFeedback" color="primary">
-            Schriftliches Feedback zu Struktur und Inhalt anfordern
+            @if (isLearnerMode()) {
+              Kurze Rückmeldung zu Struktur und Inhalt ergänzen
+            } @else {
+              Schriftliches Feedback zu Struktur und Inhalt anfordern
+            }
           </mat-checkbox>
           @if (form.get('includeFeedback')?.value) {
             <mat-checkbox formControlName="providesCriteria" color="primary" class="criteria-checkbox">
@@ -92,8 +140,16 @@
         </div>
 
         <div class="info-banner">
-          <mat-icon>info</mat-icon>
-          <span>Dieser Prompt ist für <strong>Gemini</strong> mit aktivierter <strong>Canvas-Funktion</strong> optimiert.</span>
+          <mat-icon aria-hidden="true">info</mat-icon>
+          <span>
+            Der Prompt lässt das KI-Tool eine HTML-Seite erstellen. Am besten eignen sich Tools, die solche Seiten
+            direkt als Vorschau anzeigen (oft „Canvas“ oder „Artefakt“ genannt); andere geben den HTML-Code zum
+            Speichern aus.
+            @if (isLearnerMode()) {
+              Wenn Lernende den Prompt selbst verwenden: nur KI-Tools nutzen, die Ihre Schule freigegeben hat, und
+              keine persönlichen Daten eingeben.
+            }
+          </span>
         </div>
       </form>
 

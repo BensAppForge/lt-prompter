@@ -2,14 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
+  signal,
 } from '@angular/core';
 
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSliderModule } from '@angular/material/slider';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -21,9 +24,14 @@ import {
 } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import {
+  KorrekturAudience,
+  KorrekturHintLanguage,
   KorrekturSourceType,
   KorrekturPromptConfig,
+  KORREKTUR_AUDIENCES,
   KORREKTUR_CRITERIA_SOURCE_TYPES,
+  KORREKTUR_FOCUS_LIMITS,
+  KORREKTUR_HINT_LANGUAGES,
 } from '../../models/korrektur.model';
 import { PromptTemplateService } from '../../services/prompt-template.service';
 import {
@@ -36,11 +44,13 @@ import {
   standalone: true,
   imports: [
     MatButtonModule,
+    MatButtonToggleModule,
     MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    MatSliderModule,
     MatSnackBarModule,
     MatDialogModule,
     MatCheckboxModule,
@@ -65,6 +75,12 @@ export class KorrekturComponent extends BaseExerciseComponent {
     'screenshot',
   ];
   readonly criteriaSourceTypes = KORREKTUR_CRITERIA_SOURCE_TYPES;
+  readonly audiences = KORREKTUR_AUDIENCES;
+  readonly hintLanguages = KORREKTUR_HINT_LANGUAGES;
+  readonly focusLimits = KORREKTUR_FOCUS_LIMITS;
+
+  /** Learner page: how many error points it shows. */
+  readonly focusPoints = signal<number>(KORREKTUR_FOCUS_LIMITS.default);
 
   private readonly sourceTypeLabels: Record<KorrekturSourceType, string> = {
     'copied-text': 'Kopierter Text',
@@ -78,6 +94,9 @@ export class KorrekturComponent extends BaseExerciseComponent {
       targetLanguage: ['', Validators.required],
       cefr: ['', Validators.required],
       sourceType: ['', Validators.required],
+      audience: ['teacher' as KorrekturAudience],
+      revealOnTap: [true],
+      hintLanguage: ['target' as KorrekturHintLanguage],
       includeFeedback: [false],
       providesCriteria: [false],
       criteriaSourceType: [''],
@@ -91,11 +110,40 @@ export class KorrekturComponent extends BaseExerciseComponent {
   }
 
   private captureEditorState(): Record<string, unknown> {
-    return { form: this.form.getRawValue() };
+    return { form: this.form.getRawValue(), focusPoints: this.focusPoints() };
   }
 
   private applyEditorState(state: Record<string, unknown>): void {
     this.form.patchValue((state['form'] ?? {}) as Record<string, unknown>);
+    // Prompts saved before the learner page existed have none of these
+    const { audience, hintLanguage, revealOnTap } = this.form.getRawValue();
+    if (!this.audiences.some((option) => option.value === audience)) {
+      this.form.patchValue({ audience: 'teacher' });
+    }
+    if (!this.hintLanguages.some((option) => option.value === hintLanguage)) {
+      this.form.patchValue({ hintLanguage: 'target' });
+    }
+    if (typeof revealOnTap !== 'boolean') {
+      this.form.patchValue({ revealOnTap: true });
+    }
+    const points = state['focusPoints'];
+    if (
+      typeof points === 'number' &&
+      Number.isInteger(points) &&
+      points >= KORREKTUR_FOCUS_LIMITS.min &&
+      points <= KORREKTUR_FOCUS_LIMITS.max
+    ) {
+      this.focusPoints.set(points);
+    }
+  }
+
+  isLearnerMode(): boolean {
+    return this.form.getRawValue().audience === 'learner';
+  }
+
+  audienceHint(): string {
+    const audience = this.form.getRawValue().audience;
+    return this.audiences.find((a) => a.value === audience)?.hint ?? '';
   }
 
   canSubmit(): boolean {
@@ -119,6 +167,14 @@ export class KorrekturComponent extends BaseExerciseComponent {
           formValue.includeFeedback && formValue.providesCriteria
             ? formValue.criteriaSourceType || undefined
             : undefined,
+        audience: formValue.audience,
+        ...(this.isLearnerMode()
+          ? {
+              focusPoints: this.focusPoints(),
+              revealOnTap: formValue.revealOnTap,
+              hintLanguage: formValue.hintLanguage,
+            }
+          : {}),
       };
 
       this.commitGeneratedPrompt(
@@ -136,14 +192,21 @@ export class KorrekturComponent extends BaseExerciseComponent {
     const feedbackSuffix = formValue.includeFeedback
       ? ' mit schriftlichem Feedback zu Struktur und Inhalt'
       : '';
+    const learner = this.isLearnerMode();
     return {
       category: 'korrektur',
       editorConfig: { route: '/korrektur', state: this.captureEditorState() },
       targetLanguage: formValue.targetLanguage,
       cefr: formValue.cefr,
-      name: `Korrektur - ${formValue.cefr}`,
-      description: `Korrekturprompt für ${formValue.targetLanguage} (${formValue.cefr}) basierend auf ${sourceLabel}${feedbackSuffix}`,
-      tags: ['korrektur', formValue.sourceType],
+      name: learner
+        ? `Korrektur für Lernende - ${formValue.cefr}`
+        : `Korrektur - ${formValue.cefr}`,
+      description: learner
+        ? `Korrekturprompt für Lernende, ${formValue.targetLanguage} (${formValue.cefr}), ${this.focusPoints()} Fehlerschwerpunkte, basierend auf ${sourceLabel}${feedbackSuffix}`
+        : `Korrekturprompt für ${formValue.targetLanguage} (${formValue.cefr}) basierend auf ${sourceLabel}${feedbackSuffix}`,
+      tags: learner
+        ? ['korrektur', formValue.sourceType, 'Lernende']
+        : ['korrektur', formValue.sourceType],
     };
   }
 }

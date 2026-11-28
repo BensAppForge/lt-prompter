@@ -100,17 +100,35 @@ test('wordfield: generate without leftover placeholders', async ({ page }) => {
   await page.goto('/wordfield');
   await selectMat(page, 'targetLanguage', 'Italiano');
   await selectMat(page, 'cefr', 'B1');
-  await page.click('mat-select[formcontrolname="sourceType"]');
-  await page.locator('mat-option').first().click();
-  await page.waitForTimeout(200);
-  await page.click('mat-select[formcontrolname="outputType"]');
-  await page.locator('mat-option').first().click();
-  await page.waitForTimeout(200);
+  await selectMat(page, 'sourceType', 'PDF-Dokument');
+  await selectMat(page, 'outputType', 'Tabelle');
   const prompt = await generatedPrompt(page);
   expectNoPlaceholders(prompt);
+  expect(prompt).toContain('(documento PDF)');
+  expect(prompt).toContain('Lemma | Frase di esempio | Definizione | Traduzione tedesca');
+  expect(prompt).not.toContain('Markdown');
 });
 
-test('korrektur: CEFR appears in strictness section, feedback optional', async ({ page }) => {
+test('wordfield: topic instead of a source, mind-map markdown', async ({ page }) => {
+  await page.goto('/wordfield');
+  await selectMat(page, 'targetLanguage', 'English');
+  await selectMat(page, 'cefr', 'A2');
+  await selectMat(page, 'outputType', 'Markdown für Mind-Mapping');
+  await expect(page.locator('textarea[formcontrolname="topic"]')).toHaveCount(0);
+  await selectMat(page, 'sourceType', 'Thema (ohne Quelle)');
+  // The topic has to be described before a prompt can be generated
+  await expect(page.getByRole('button', { name: 'Prompt generieren' })).toBeDisabled();
+  await page.locator('textarea[formcontrolname="topic"]').fill('city life: transport, shops');
+  const prompt = await generatedPrompt(page);
+  expectNoPlaceholders(prompt);
+  expect(prompt).toContain('Topic: city life: transport, shops');
+  expect(prompt).toContain('one single code block');
+  expect(prompt).toContain('frequent, concrete everyday words');
+  expect(prompt).not.toContain('source');
+  expect(prompt).not.toContain('four columns');
+});
+
+test('korrektur: only the strictness of the chosen level, feedback optional', async ({ page }) => {
   await page.goto('/korrektur');
   await selectMat(page, 'targetLanguage', 'English');
   await selectMat(page, 'cefr', 'B1');
@@ -118,8 +136,29 @@ test('korrektur: CEFR appears in strictness section, feedback optional', async (
   await page.locator('.feedback-section mat-checkbox').first().click();
   const prompt = await generatedPrompt(page);
   expectNoPlaceholders(prompt);
-  expect(prompt).toContain("CEFR level (B1)");
+  expect(prompt).toContain('The author is at CEFR level B1: correct errors that affect comprehension as well as');
+  expect(prompt).not.toContain('A1-A2');
+  expect(prompt).not.toContain('Gemini');
   expect(prompt).toContain('Written feedback on structure and content');
+  await expect(page.locator('.info-banner')).not.toContainText('Gemini');
+});
+
+test('korrektur: learner mode gives a reduced page', async ({ page }) => {
+  await page.goto('/korrektur');
+  await selectMat(page, 'targetLanguage', 'English');
+  await selectMat(page, 'cefr', 'A2');
+  await selectMat(page, 'sourceType', 'Kopierter Text');
+  await expect(page.locator('mat-select[formcontrolname="hintLanguage"]')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Für Lernende' }).click();
+  await expect(page.locator('.item-count-section .count-value')).toHaveText('5');
+  await selectMat(page, 'hintLanguage', 'Deutsch');
+  const prompt = await generatedPrompt(page);
+  expectNoPlaceholders(prompt);
+  expect(prompt).toContain('keep only the 5 most important points');
+  expect(prompt).toContain('Each point has a "Show solution" button');
+  expect(prompt).toContain('At level A2, give priority to');
+  expect(prompt).toContain('in German');
+  expect(prompt).not.toContain('Total error count');
 });
 
 test('library: save with Sammlung, reopen in editor, regenerate', async ({ page }) => {
@@ -233,6 +272,7 @@ test('persona chat: generate, save and reopen from the library', async ({ page }
   await page
     .locator('textarea[formcontrolname="researchGoal"]')
     .fill('Scoprire quali macchine ha disegnato Leonardo');
+  await page.locator('input[formcontrolname="stopWord"]').fill('Ciao Leonardo');
 
   const prompt = await generatedPrompt(page);
   expectNoPlaceholders(prompt);
@@ -245,6 +285,8 @@ test('persona chat: generate, save and reopen from the library', async ({ page }
   expect(prompt).toContain('«Scoprire quali macchine ha disegnato Leonardo»');
   expect(prompt).toContain('4. Regole da rispettare');
   expect(prompt).toContain('5. Per concludere');
+  expect(prompt).toContain('possono scrivere «Ciao Leonardo»');
+  expect(prompt).not.toContain('FINE');
   expect(prompt).not.toContain('Formato di output');
 
   await page.locator('.save-button').click();

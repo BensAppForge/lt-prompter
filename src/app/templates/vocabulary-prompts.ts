@@ -77,7 +77,7 @@ const baseIntros: { [key in Language]: string } = {
     'Su nivel MCER es [CEFR].\n',
   italiano:
     "Sei un esperto nell'insegnamento dell'[TARGET_LANGUAGE] come lingua straniera.\n" +
-    'I tuoi studenti sono tedeschi.\n' +
+    'I tuoi studenti sono adolescenti tedeschi.\n' +
     'Il loro livello QCER è [CEFR].\n',
 };
 

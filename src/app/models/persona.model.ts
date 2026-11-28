@@ -111,6 +111,11 @@ export interface PersonaPromptConfig {
   closingSummary?: boolean;
   /** Close with short feedback on the learner's language. */
   closingFeedback?: boolean;
+  /**
+   * Word or phrase the learners type to end the conversation. Empty = the
+   * default of the target language, which is only used with a closing part.
+   */
+  stopWord?: string;
   /** Further limits in the teacher's own words. */
   extraRules?: string;
 }

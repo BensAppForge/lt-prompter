@@ -1,8 +1,15 @@
 import { Language, CEFRLevel } from './preferences.model';
 
-export type WordfieldSourceType = 'image' | 'docx' | 'pdf' | 'copied-text';
+/** 'topic' needs no source: the teacher only describes the word field. */
+export type WordfieldSourceType =
+  | 'topic'
+  | 'image'
+  | 'docx'
+  | 'pdf'
+  | 'copied-text';
 
 export const WORDFIELD_SOURCE_TYPES: WordfieldSourceType[] = [
+  'topic',
   'image',
   'docx',
   'pdf',
@@ -20,6 +27,8 @@ export interface WordfieldPromptConfig {
   cefr: CEFRLevel;
   sourceType: WordfieldSourceType;
   outputType: WordfieldOutputType;
+  /** Description of the word field; required for the source type 'topic'. */
+  topic?: string;
   /** Exact number of entries for the word field; unset = AI decides. */
   wordCount?: number;
 }

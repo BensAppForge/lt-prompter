@@ -10,6 +10,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -46,6 +47,7 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
     MatSelectModule,
     MatButtonModule,
     MatIconModule,
+    MatInputModule,
     MatCheckboxModule,
     MatSliderModule,
     MatSlideToggleModule,
@@ -75,6 +77,7 @@ export class WordfieldComponent extends BaseExerciseComponent {
   // German translations for source types
   private readonly sourceTypeTranslations: Record<WordfieldSourceType, string> =
     {
+      topic: 'Thema (ohne Quelle)',
       image: 'Bild',
       docx: 'Word-Dokument',
       pdf: 'PDF-Dokument',
@@ -95,6 +98,7 @@ export class WordfieldComponent extends BaseExerciseComponent {
       cefr: ['', Validators.required],
       sourceType: ['', Validators.required],
       outputType: ['', Validators.required],
+      topic: [''],
     });
     const editorState = this.consumeEditorConfig();
     if (editorState) {
@@ -132,14 +136,29 @@ export class WordfieldComponent extends BaseExerciseComponent {
     return this.offersFileForCurrentOutput() ? this.outputFormat() : 'chat';
   }
 
+  /** Without a source the teacher describes the word field in a text field. */
+  usesTopic(): boolean {
+    return this.form.getRawValue().sourceType === 'topic';
+  }
+
+  private topicText(): string {
+    const topic = this.form.getRawValue().topic;
+    return typeof topic === 'string' ? topic.replace(/\s+/g, ' ').trim() : '';
+  }
+
+  canSubmit(): boolean {
+    return this.form.valid && (!this.usesTopic() || !!this.topicText());
+  }
+
   onSubmit(): void {
-    if (this.form.valid) {
+    if (this.canSubmit()) {
       const formValue = this.form.getRawValue();
       const config: WordfieldPromptConfig = {
         targetLanguage: formValue.targetLanguage!,
         cefr: formValue.cefr!,
         sourceType: formValue.sourceType!,
         outputType: formValue.outputType!,
+        topic: this.usesTopic() ? this.topicText() : undefined,
         wordCount: this.specifyWordCount() ? this.wordCount() : undefined,
       };
 
@@ -161,13 +180,24 @@ export class WordfieldComponent extends BaseExerciseComponent {
 
   private buildSaveData(): SaveToLibraryData {
     const formValue = this.form.getRawValue();
+    const output = this.getOutputTypeTranslation(formValue.outputType);
+    const language = formValue.targetLanguage;
+    const topic = this.topicText();
+    const fromTopic = this.usesTopic();
+    const source = this.getSourceTypeTranslation(formValue.sourceType);
+    // Keep the card title short even for a long description
+    const shortTopic = topic.length > 60 ? topic.slice(0, 57) + '…' : topic;
     return {
       category: 'wordfield',
       editorConfig: { route: '/wordfield', state: this.captureEditorState() },
       targetLanguage: formValue.targetLanguage,
       cefr: formValue.cefr,
-      name: `Wortfeld - ${this.getSourceTypeTranslation(formValue.sourceType)} (${this.getOutputTypeTranslation(formValue.outputType)})`,
-      description: `Wortfeld für ${formValue.targetLanguage} (${formValue.cefr}) basierend auf ${this.getSourceTypeTranslation(formValue.sourceType)}, Ausgabe als ${this.getOutputTypeTranslation(formValue.outputType)}`,
+      name: fromTopic
+        ? `Wortfeld - ${shortTopic} (${output})`
+        : `Wortfeld - ${source} (${output})`,
+      description: fromTopic
+        ? `Wortfeld für ${language} (${formValue.cefr}) zum Thema „${topic}“, Ausgabe als ${output}`
+        : `Wortfeld für ${language} (${formValue.cefr}) basierend auf ${source}, Ausgabe als ${output}`,
       tags: ['wordfield', formValue.sourceType, formValue.outputType],
     };
   }

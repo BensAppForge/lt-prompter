@@ -211,6 +211,23 @@
   }
 }
 
+.audience-section {
+  margin-bottom: 20px;
+
+  .field-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .field-hint {
+    margin: 8px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+}
+
 .feedback-section {
   display: flex;
   flex-direction: column;

@@ -51,6 +51,7 @@ const TEXT_FIELDS = [
   'topics',
   'researchGoal',
   'languageNotes',
+  'stopWord',
   'extraRules',
 ] as const;
 
@@ -127,6 +128,7 @@ export class PersonaComponent extends BaseExerciseComponent {
       languageNotes: [''],
       closingSummary: [true],
       closingFeedback: [false],
+      stopWord: [''],
       extraRules: [''],
     });
     const editorState = this.consumeEditorConfig();
@@ -168,10 +170,22 @@ export class PersonaComponent extends BaseExerciseComponent {
     return !!closingSummary || !!closingFeedback;
   }
 
-  /** Word the learners type to end the conversation, once a language is set. */
-  stopWord(): string | null {
+  /** Default stop word of the target language, once a language is set. */
+  defaultStopWord(): string | null {
     const language = this.form.getRawValue().targetLanguage as Language | '';
     return language ? personaPromptTemplates[language].stopWord : null;
+  }
+
+  /**
+   * Word or phrase that ends the conversation in the generated prompt: the
+   * teacher's own, or the language default when there is a closing part.
+   */
+  stopWord(): string | null {
+    const own = (this.form.getRawValue().stopWord as string)
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (own) return own;
+    return this.hasClosing() ? this.defaultStopWord() : null;
   }
 
   // --- Library round trip ---
@@ -256,6 +270,7 @@ export class PersonaComponent extends BaseExerciseComponent {
       turnLimit: this.limitTurns() ? this.turnLimit() : undefined,
       closingSummary: value.closingSummary,
       closingFeedback: value.closingFeedback,
+      stopWord: value.stopWord,
       extraRules: value.extraRules,
     };
 

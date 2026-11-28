@@ -5,6 +5,7 @@ import {
   PersonaPromptConfig,
   PersonaType,
 } from '../models/persona.model';
+import { fill, phrase, sentence } from './template-utils';
 
 /** CEFR levels grouped by what they mean for the persona's language. */
 type LevelBand = 'a1' | 'a2' | 'b1' | 'b2' | 'c';
@@ -44,8 +45,10 @@ export interface PersonaPromptTemplate {
   };
   conversation: {
     opening: string;
-    /** [STOP_WORD] — appended to the opening when there is a closing part. */
+    /** [STOP_WORD] — appended to the opening when a stop word is in use. */
     openingStopWord: string;
+    /** [STOP_WORD] — what the stop word does when there is no closing part. */
+    stopWithoutClosing: string;
     /** [COUNT] */
     length: string;
     style: Record<PersonaConversationStyle, string>;
@@ -66,7 +69,7 @@ export interface PersonaPromptTemplate {
     summary: string;
     feedback: string;
   };
-  /** Word the learners type to end the conversation. */
+  /** Default word the learners type to end the conversation. */
   stopWord: string;
 }
 
@@ -131,6 +134,8 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
           'Open the chat yourself: say hello and tell the students in a few words who they are talking to.',
         openingStopWord:
           'Mention that the students can write "[STOP_WORD]" when they want to end the conversation.',
+        stopWithoutClosing:
+          'When a student writes "[STOP_WORD]", say a short goodbye in the role and end the conversation there.',
         length:
           'Keep it short: a message of yours may have [COUNT] sentences at most, and it should still answer what was asked.',
         style: {
@@ -227,6 +232,8 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
           "Ouvrez vous-même l'échange : saluez les élèves et dites-leur en quelques mots à qui ils parlent.",
         openingStopWord:
           "Précisez que les élèves peuvent écrire « [STOP_WORD] » lorsqu'ils souhaitent terminer la conversation.",
+        stopWithoutClosing:
+          "Lorsqu'un élève écrit « [STOP_WORD] », prenez brièvement congé dans le rôle et terminez là la conversation.",
         length:
           'Faites court : [COUNT] phrases au maximum par message, sans pour autant laisser la question sans réponse.',
         style: {
@@ -321,6 +328,8 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
           'Abre tú la charla: saluda y cuenta en pocas palabras con quién están hablando los alumnos.',
         openingStopWord:
           'Indica que los alumnos pueden escribir «[STOP_WORD]» cuando quieran terminar la conversación.',
+        stopWithoutClosing:
+          'Cuando un alumno escriba «[STOP_WORD]», despídete brevemente en el papel y termina ahí la conversación.',
         length:
           'Sé breve: cada mensaje tuyo puede tener [COUNT] frases como máximo, sin dejar por ello la pregunta sin responder.',
         style: {
@@ -417,6 +426,8 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
           'Apri tu la chat: saluta e racconta in poche parole con chi stanno parlando gli studenti.',
         openingStopWord:
           'Spiega che gli studenti possono scrivere «[STOP_WORD]» quando vogliono terminare la conversazione.',
+        stopWithoutClosing:
+          'Quando uno studente scrive «[STOP_WORD]», saluta brevemente restando nel ruolo e chiudi lì la conversazione.',
         length:
           'Sii breve: ogni tuo messaggio può avere al massimo [COUNT] frasi, senza però lasciare la domanda senza risposta.',
         style: {
@@ -467,32 +478,6 @@ const LEVEL_BANDS: Record<CEFRLevel, LevelBand> = {
   C2: 'c',
 };
 
-/**
- * Replaces [PLACEHOLDER] tokens in one pass, so text typed by the teacher
- * is never scanned for placeholders itself.
- */
-function fill(template: string, values: Record<string, string>): string {
-  return template.replace(/\[([A-Z_]+)\]/g, (token, key: string) =>
-    key in values ? values[key] : token
-  );
-}
-
-/** Free text from the form as a single line. */
-function oneLine(text: string | undefined): string {
-  return (text ?? '').replace(/\s+/g, ' ').trim();
-}
-
-/** Free text that completes a sentence of the prompt: end it properly. */
-function sentence(text: string | undefined): string {
-  const line = oneLine(text);
-  return line && !/[.!?…]$/.test(line) ? line + '.' : line;
-}
-
-/** Free text placed inside a sentence: no punctuation of its own at the end. */
-function phrase(text: string | undefined): string {
-  return oneLine(text).replace(/[.,;:\s]+$/, '');
-}
-
 /** Builds the system prompt for a role play with an AI persona. */
 export function buildPersonaPrompt(config: PersonaPromptConfig): string {
   const template = personaPromptTemplates[config.targetLanguage];
@@ -504,6 +489,12 @@ export function buildPersonaPrompt(config: PersonaPromptConfig): string {
   const description = phrase(config.personaDescription);
   const cefr = config.cefr;
   const hasClosing = !!config.closingSummary || !!config.closingFeedback;
+
+  // The teacher's own stop word or phrase wins over the language default.
+  // Without a closing part, only an own stop word is worth mentioning.
+  const ownStopWord = phrase(config.stopWord);
+  const stopWord = ownStopWord || template.stopWord;
+  const usesStopWord = hasClosing || !!ownStopWord;
 
   // "Camille, boulangère à Lyon" speaks as "Camille"
   const shortName = name.split(',')[0].trim() || name;
@@ -539,12 +530,10 @@ export function buildPersonaPrompt(config: PersonaPromptConfig): string {
   }
 
   const conversation = [
-    hasClosing
+    usesStopWord
       ? template.conversation.opening +
         ' ' +
-        fill(template.conversation.openingStopWord, {
-          STOP_WORD: template.stopWord,
-        })
+        fill(template.conversation.openingStopWord, { STOP_WORD: stopWord })
       : template.conversation.opening,
     fill(template.conversation.length, {
       COUNT: String(config.maxSentences),
@@ -554,6 +543,11 @@ export function buildPersonaPrompt(config: PersonaPromptConfig): string {
   const goal = phrase(config.researchGoal);
   if (goal) {
     conversation.push(fill(template.conversation.researchGoal, { GOAL: goal }));
+  }
+  if (usesStopWord && !hasClosing) {
+    conversation.push(
+      fill(template.conversation.stopWithoutClosing, { STOP_WORD: stopWord })
+    );
   }
 
   const limits = [...template.limits.rules];
@@ -587,7 +581,7 @@ export function buildPersonaPrompt(config: PersonaPromptConfig): string {
     }
     sections.push({
       heading: template.headings.closing,
-      intro: fill(template.closing.intro, { STOP_WORD: template.stopWord }),
+      intro: fill(template.closing.intro, { STOP_WORD: stopWord }),
       items: closing,
     });
   }

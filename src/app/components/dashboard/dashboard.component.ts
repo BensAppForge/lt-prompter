@@ -143,14 +143,14 @@ export class DashboardComponent {
       icon: 'format_list_bulleted',
       route: '/wordfield',
       description:
-        'Erstellen Sie thematische Wortfelder basierend auf Bildern und Texten',
+        'Erstellen Sie thematische Wortfelder zu einem Thema oder aus Bildern und Texten',
     },
     {
       title: 'Korrektur',
       icon: 'spellcheck',
       route: '/korrektur',
       description:
-        'Visualisieren Sie Sprachfehler in Schülertexten',
+        'Visualisieren Sie Sprachfehler in Schülertexten – für Sie oder als Übungsseite für Lernende',
     },
     {
       title: 'Persona-Chat',

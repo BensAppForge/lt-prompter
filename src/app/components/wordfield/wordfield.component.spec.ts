@@ -73,6 +73,59 @@ describe('WordfieldComponent', () => {
     expect(generate('markdown')).not.toContain('Output format:');
   });
 
+  it('needs a description when the word field is built on a topic', async () => {
+    await create();
+    component.form.patchValue({
+      targetLanguage: 'English',
+      cefr: 'B1',
+      sourceType: 'topic',
+      outputType: 'table',
+    });
+    expect(component.usesTopic()).toBeTrue();
+    expect(component.canSubmit()).toBeFalse();
+    component.form.patchValue({ topic: '   ' });
+    expect(component.canSubmit()).toBeFalse();
+    component.onSubmit();
+    expect(component.generatedPrompt()).toBe('');
+
+    component.form.patchValue({ topic: 'city life' });
+    expect(component.canSubmit()).toBeTrue();
+    component.onSubmit();
+    expect(component.generatedPrompt()).toContain('Topic: city life');
+  });
+
+  it('ignores a leftover topic once a source is chosen', async () => {
+    await create();
+    component.form.patchValue({ topic: 'city life' });
+    const prompt = generate('table');
+    expect(prompt).not.toContain('city life');
+    expect(prompt).toContain('PDF document');
+  });
+
+  it('names a topic word field after its topic in the library', async () => {
+    await create();
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    const open = spyOn(dialog, 'open').and.returnValue({
+      afterClosed: () => of(undefined),
+    } as ReturnType<MatDialog['open']>);
+    component.form.patchValue({
+      targetLanguage: 'English',
+      cefr: 'B1',
+      sourceType: 'topic',
+      outputType: 'table',
+      topic: 'city life',
+    });
+    component.onSubmit();
+    component.saveToLibrary();
+
+    const data = open.calls.mostRecent().args[1]?.data as {
+      name: string;
+      editorConfig: { state: { form: { topic: string } } };
+    };
+    expect(data.name).toBe('Wortfeld - city life (Tabelle)');
+    expect(data.editorConfig.state.form.topic).toBe('city life');
+  });
+
   it('saves the chosen format with the editor snapshot', async () => {
     await create();
     const dialog = fixture.debugElement.injector.get(MatDialog);

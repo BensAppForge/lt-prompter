@@ -8,8 +8,8 @@
     <mat-card class="wordfield-container">
         <mat-card-header>
             <mat-card-title>Themenwortschatz, Wortfeld erstellen</mat-card-title>
-            <mat-card-subtitle>Erstellen Sie Themewortschatz oder Wortfelder aus verschiedenen
-                Quellen</mat-card-subtitle>
+            <mat-card-subtitle>Erstellen Sie Themenwortschatz oder Wortfelder zu einem Thema oder aus
+                verschiedenen Quellen</mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
@@ -42,17 +42,34 @@
 
                 <div class="form-row">
                     <mat-form-field appearance="outline">
-                        <mat-label>Quellentyp</mat-label>
+                        <mat-label>Grundlage</mat-label>
                         <mat-select formControlName="sourceType" required>
                             @for (type of sourceTypes; track type) {
                                 <mat-option [value]="type">{{ getSourceTypeTranslation(type) }}</mat-option>
                             }
                         </mat-select>
                         @if (form.get('sourceType')?.hasError('required')) {
-                            <mat-error>Bitte wählen Sie einen Quellentyp aus</mat-error>
+                            <mat-error>Bitte wählen Sie eine Grundlage aus</mat-error>
+                        }
+                        @if (!usesTopic()) {
+                            <mat-hint>Die Quelle hängen Sie im KI-Tool an die Nachricht an</mat-hint>
                         }
                     </mat-form-field>
                 </div>
+                @if (usesTopic()) {
+                    <div class="form-row">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                            <mat-label>Thema des Wortfelds</mat-label>
+                            <textarea matInput formControlName="topic" rows="2" maxlength="300" required
+                                placeholder="z. B. la vita in città: mezzi di trasporto, negozi, tempo libero"
+                                [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)"
+                                [attr.spellcheck]="true"></textarea>
+                            <mat-hint>
+                                Beschreiben Sie kurz, worum es gehen soll – auf Deutsch oder in der Zielsprache.
+                            </mat-hint>
+                        </mat-form-field>
+                    </div>
+                }
                 <div class="form-row">
                     <mat-form-field appearance="outline">
                         <mat-label>Darstellung</mat-label>
@@ -92,7 +109,7 @@
                 }
 
                 <div class="button-container">
-                    <button mat-raised-button color="primary" type="submit" [disabled]="!form.valid">
+                    <button mat-raised-button color="primary" type="submit" [disabled]="!canSubmit()">
                         Prompt generieren
                     </button>
                 </div>

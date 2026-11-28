@@ -10,6 +10,9 @@ import {
   PersonaPromptConfig,
 } from '../models/persona.model';
 import { OUTPUT_FORMATS } from '../models/output-format.model';
+import { GrammarPromptConfig } from '../models/grammar.model';
+import { KorrekturPromptConfig } from '../models/korrektur.model';
+import { WordfieldPromptConfig } from '../models/wordfield.model';
 import { appendOutputFormat } from '../templates/output-format-prompts';
 
 /** No template placeholder like [CEFR] or [TARGET_LANGUAGE] may survive. */
@@ -89,6 +92,13 @@ describe('PromptTemplateService', () => {
             outputType: 'table',
             wordCount: 20,
           }),
+          service.generateWordfieldPrompt({
+            targetLanguage,
+            cefr,
+            sourceType: 'topic',
+            topic: 'la vita in città',
+            outputType: 'markdown',
+          }),
           service.generateKorrekturPrompt({
             targetLanguage,
             cefr,
@@ -96,6 +106,19 @@ describe('PromptTemplateService', () => {
             includeFeedback: true,
             criteriaSourceType: 'docx',
           }),
+          ...(['target', 'german'] as const).map((hintLanguage) =>
+            service.generateKorrekturPrompt({
+              targetLanguage,
+              cefr,
+              sourceType: 'pdf',
+              audience: 'learner',
+              focusPoints: 4,
+              revealOnTap: hintLanguage === 'target',
+              hintLanguage,
+              includeFeedback: true,
+              criteriaSourceType: 'pdf',
+            })
+          ),
           ...PERSONA_TYPES.map((type) =>
             service.generatePersonaPrompt({
               targetLanguage,
@@ -113,6 +136,7 @@ describe('PromptTemplateService', () => {
               turnLimit: 12,
               closingSummary: true,
               closingFeedback: true,
+              stopWord: 'Arrivederci, maestro',
               extraRules: 'Non parlare degli studi di anatomia',
             })
           ),
@@ -193,6 +217,176 @@ describe('PromptTemplateService', () => {
     });
     expect(prompt).not.toContain('Select exactly 4 words');
     expect(prompt).toContain('Include exactly 6 sentences.');
+  });
+
+  describe('grammar notes', () => {
+    const grammar = (phenomena: GrammarPromptConfig['phenomena']): string =>
+      service.generateGrammarPrompt(
+        { targetLanguage: 'English', cefr: 'B1', phenomena },
+        'English'
+      );
+
+    it('explains bracketed notes only when the teacher wrote one', () => {
+      const plain = grammar([{ description: 'past tense' }]);
+      expect(plain).toContain('following grammatical phenomena:\n- past tense');
+      expect(plain).not.toContain('notes in brackets');
+
+      const noted = grammar([
+        { description: 'past tense', hint: 'regular verbs' },
+      ]);
+      expect(noted).toContain('notes in brackets are instructions for you');
+      expect(noted).toContain('- past tense (regular verbs)');
+    });
+  });
+
+  describe('word field', () => {
+    const wordfield = (
+      overrides: Partial<WordfieldPromptConfig> = {}
+    ): string =>
+      service.generateWordfieldPrompt({
+        targetLanguage: 'English',
+        cefr: 'B1',
+        sourceType: 'pdf',
+        outputType: 'table',
+        ...overrides,
+      });
+
+    it('builds on a described topic without asking for a source', () => {
+      const prompt = wordfield({
+        sourceType: 'topic',
+        topic: '  city life:\n transport, shops. ',
+      });
+      expect(prompt).toContain('for the topic below.');
+      expect(prompt).toContain('Topic: city life: transport, shops');
+      expect(prompt).toContain('about 20 entries');
+      expect(prompt).not.toContain('source');
+    });
+
+    it('keeps to the source when one is provided', () => {
+      const prompt = wordfield();
+      expect(prompt).toContain('this message (PDF document)');
+      expect(prompt).toContain('ask me for it before you start');
+      expect(prompt).toContain('add nothing from outside it');
+      expect(prompt).not.toContain('Topic:');
+      expect(prompt).not.toContain('about 20 entries');
+    });
+
+    it('describes only the chosen presentation', () => {
+      const table = wordfield();
+      expect(table).toContain(
+        'Lemma | Example sentence | Definition | German translation'
+      );
+      expect(table).not.toContain('Markdown');
+      expect(table).not.toContain('code block');
+
+      const markdown = wordfield({ outputType: 'markdown' });
+      expect(markdown).toContain('one single code block');
+      expect(markdown).toContain('Skeleton:\n# …\n## …\n- …');
+      expect(markdown).not.toContain('table with exactly');
+      expect(markdown).not.toContain('Example sentence');
+    });
+
+    it('describes the vocabulary of the chosen level only', () => {
+      const a = wordfield({ cefr: 'A2' });
+      expect(a).toContain('frequent, concrete everyday words');
+      expect(a).not.toContain('idiomatic');
+      expect(wordfield({ cefr: 'B1+' })).toContain('Go beyond basic vocabulary');
+      expect(wordfield({ cefr: 'C1' })).toContain('precise and idiomatic');
+    });
+
+    it('asks for an exact number of entries when one is set', () => {
+      const prompt = wordfield({ sourceType: 'topic', topic: 'food', wordCount: 15 });
+      expect(prompt).toContain('exactly 15 entries');
+      expect(prompt).not.toContain('about 20');
+    });
+  });
+
+  describe('correction', () => {
+    const korrektur = (
+      overrides: Partial<KorrekturPromptConfig> = {}
+    ): string =>
+      service.generateKorrekturPrompt({
+        targetLanguage: 'English',
+        cefr: 'B1',
+        sourceType: 'copied-text',
+        ...overrides,
+      });
+
+    it('names no particular AI tool and offers a way out without a preview', () => {
+      for (const prompt of [korrektur(), korrektur({ audience: 'learner' })]) {
+        expect(prompt).not.toContain('Gemini');
+        expect(prompt).not.toContain('your canvas environment');
+        expect(prompt).toContain('interactive preview (canvas, artifact or similar)');
+        expect(prompt).toContain('complete HTML file in one code block');
+      }
+    });
+
+    it('states the strictness of the chosen level only', () => {
+      const a = korrektur({ cefr: 'A2' });
+      expect(a).toContain('level A2: correct only major errors');
+      expect(a).not.toContain('stylistic');
+      expect(a).not.toContain('A1-A2');
+
+      const b = korrektur();
+      expect(b).toContain('level B1: correct errors that affect comprehension as well as');
+      expect(b).not.toContain('only major errors');
+
+      expect(korrektur({ cefr: 'C1' })).toContain('stylistic suggestions');
+    });
+
+    it('asks for very simple feedback language at the A levels only', () => {
+      const a = korrektur({ cefr: 'A1', includeFeedback: true });
+      expect(a).toContain('easily understand it – use very simple language');
+      const b = korrektur({ includeFeedback: true });
+      expect(b).toContain('Written feedback on structure and content');
+      expect(b).not.toContain('very simple language');
+      expect(b).not.toContain('lower levels');
+    });
+
+    it('keeps the full correction page for the teacher', () => {
+      const prompt = korrektur();
+      expect(prompt).toContain('Total error count');
+      expect(prompt).toContain('"side-by-side" view');
+      expect(prompt).not.toContain('Show solution');
+    });
+
+    it('reduces the page for learners', () => {
+      const prompt = korrektur({ audience: 'learner', focusPoints: 4 });
+      expect(prompt).toContain('keep only the 4 most important points');
+      expect(prompt).toContain('are one point');
+      expect(prompt).toContain('"What already works well"');
+      expect(prompt).toContain('"Your next step"');
+      expect(prompt).toContain('Each point has a "Show solution" button');
+      expect(prompt).toContain('Do not add error counts, statistics');
+      expect(prompt).toContain('At level B1, give priority to');
+      expect(prompt).toContain('clear and simple language at level B1');
+      // Nothing of the teacher's page
+      expect(prompt).not.toContain('Total error count');
+      expect(prompt).not.toContain('html2pdf');
+      expect(prompt).not.toContain('side-by-side');
+    });
+
+    it('follows the learner options', () => {
+      const direct = korrektur({ audience: 'learner', revealOnTap: false });
+      expect(direct).toContain('Directly below each hint');
+      expect(direct).not.toContain('Show solution');
+      expect(direct).toContain('keep only the 5 most important points');
+
+      const german = korrektur({ audience: 'learner', hintLanguage: 'german' });
+      expect(german).toContain('in German');
+      expect(german).toContain('stay in English');
+      expect(german).not.toContain('Write all texts on the page in English');
+
+      const feedback = korrektur({
+        audience: 'learner',
+        includeFeedback: true,
+        criteriaSourceType: 'pdf',
+      });
+      expect(feedback).toContain('**Structure and content:**');
+      expect(feedback).toContain('each in a single sentence');
+      expect(feedback).toContain('sample solution as a PDF document');
+      expect(feedback).not.toContain('Written feedback on structure and content');
+    });
   });
 
   describe('persona chat', () => {
@@ -285,6 +479,26 @@ describe('PromptTemplateService', () => {
       expect(persona({ closingFeedback: true })).toContain(
         '- Feedback linguistico:'
       );
+    });
+
+    it("uses the teacher's own stop word or phrase", () => {
+      const withClosing = persona({
+        closingSummary: true,
+        stopWord: '  Arrivederci,  maestro. ',
+      });
+      expect(withClosing).toContain('possono scrivere «Arrivederci, maestro»');
+      expect(withClosing).toContain(
+        'Quando uno studente scrive «Arrivederci, maestro», o quando concludi'
+      );
+      expect(withClosing).not.toContain('FINE');
+
+      // Without a closing part the word simply ends the conversation
+      const plain = persona({ stopWord: 'Basta' });
+      expect(plain).toContain('possono scrivere «Basta»');
+      expect(plain).toContain('scrive «Basta», saluta brevemente');
+      expect(plain).not.toContain('5. ');
+
+      expect(persona({ stopWord: '   ' })).not.toContain('possono scrivere');
     });
 
     it('includes goal, topics, limits and own rules as written', () => {

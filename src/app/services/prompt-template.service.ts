@@ -30,23 +30,10 @@ import {
 } from '../templates/comprehension-prompts';
 import { ClonePromptConfig, CloneSourceType } from '../models/clone.model';
 import { clonePromptTemplates } from '../templates/clone-prompts';
-import {
-  WordfieldPromptConfig,
-  WordfieldSourceType,
-  WordfieldOutputType,
-} from '../models/wordfield.model';
-import {
-  WordfieldPromptTemplate,
-  wordfieldPromptTemplates,
-} from '../templates/wordfield-prompts';
-import {
-  KorrekturPromptConfig,
-  KorrekturSourceType,
-} from '../models/korrektur.model';
-import {
-  korrekturPromptTemplates,
-  korrekturCriteriaSourceTypeTranslations,
-} from '../templates/korrektur-prompts';
+import { WordfieldPromptConfig } from '../models/wordfield.model';
+import { buildWordfieldPrompt } from '../templates/wordfield-prompts';
+import { KorrekturPromptConfig } from '../models/korrektur.model';
+import { buildKorrekturPrompt } from '../templates/korrektur-prompts';
 
 import { PersonaPromptConfig } from '../models/persona.model';
 import { buildPersonaPrompt } from '../templates/persona-prompts';
@@ -84,56 +71,6 @@ export class PromptTemplateService {
       'copied-text': 'testo copiato',
     },
   };
-  private wordfieldSourceTypeTranslations: Record<
-    Language,
-    Record<WordfieldSourceType, string>
-  > = {
-    English: {
-      image: 'image',
-      docx: 'Word document',
-      pdf: 'PDF document',
-      'copied-text': 'copied text',
-    },
-    español: {
-      image: 'imagen',
-      docx: 'documento de Word',
-      pdf: 'documento PDF',
-      'copied-text': 'texto copiado',
-    },
-    français: {
-      image: 'image',
-      docx: 'document Word',
-      pdf: 'document PDF',
-      'copied-text': 'texte copié',
-    },
-    italiano: {
-      image: 'immagine',
-      docx: 'documento Word',
-      pdf: 'documento PDF',
-      'copied-text': 'testo copiato',
-    },
-  };
-  private wordfieldOutputTypeTranslations: Record<
-    Language,
-    Record<WordfieldOutputType, string>
-  > = {
-    English: {
-      table: 'table',
-      markdown: 'markdown for mind mapping apps',
-    },
-    español: {
-      table: 'tabla',
-      markdown: 'markdown para aplicaciones de mapas mentales',
-    },
-    français: {
-      table: 'tableau',
-      markdown: 'markdown pour applications de cartes mentales',
-    },
-    italiano: {
-      table: 'tabella',
-      markdown: 'markdown per applicazioni di mappe mentali',
-    },
-  };
   private comprehensionSourceTypeTranslations: Record<
     Language,
     Record<ComprehensionSourceType, string>
@@ -163,32 +100,6 @@ export class PromptTemplateService {
       'copied-text': 'testo copiato',
     },
   };
-  private korrekturSourceTypeTranslations: Record<
-    Language,
-    Record<KorrekturSourceType, string>
-  > = {
-    English: {
-      pdf: 'PDF document',
-      screenshot: 'screenshot',
-      'copied-text': 'copied text',
-    },
-    español: {
-      pdf: 'documento PDF',
-      screenshot: 'captura de pantalla',
-      'copied-text': 'texto copiado',
-    },
-    français: {
-      pdf: 'document PDF',
-      screenshot: "capture d'écran",
-      'copied-text': 'texte copié',
-    },
-    italiano: {
-      pdf: 'documento PDF',
-      screenshot: 'screenshot',
-      'copied-text': 'testo copiato',
-    },
-  };
-
   generateVocabularyPrompt(config: VocabularyPromptConfig): string {
     const language = config.targetLanguage;
     const exerciseTypes: VocabularyExerciseType[] = config.exerciseTypes && config.exerciseTypes.length > 0 
@@ -396,7 +307,10 @@ export class PromptTemplateService {
         .replace('[TARGET_LANGUAGE]', targetLanguage)
         .replace('[CEFR]', config.cefr),
       '',
-      template.phenomenaIntro,
+      // Explain the bracketed notes only when the teacher wrote any
+      config.phenomena.some((phenomenon) => phenomenon.hint?.trim())
+        ? template.phenomenaIntroWithNotes
+        : template.phenomenaIntro,
     ];
 
     // Add phenomena with optional hints
@@ -547,63 +461,7 @@ export class PromptTemplateService {
   }
 
   generateWordfieldPrompt(config: WordfieldPromptConfig): string {
-    try {
-      const template = wordfieldPromptTemplates[config.targetLanguage];
-      if (!template) {
-        throw new Error(
-          `No template found for language: ${config.targetLanguage}`
-        );
-      }
-
-      const localizedSourceType =
-        this.wordfieldSourceTypeTranslations[config.targetLanguage][
-          config.sourceType
-        ];
-      const localizedOutputType =
-        this.wordfieldOutputTypeTranslations[config.targetLanguage][
-          config.outputType
-        ];
-
-      if (!localizedSourceType) {
-        throw new Error(
-          `No translation found for source type: ${config.sourceType}`
-        );
-      }
-      if (!localizedOutputType) {
-        throw new Error(
-          `No translation found for output type: ${config.outputType}`
-        );
-      }
-
-      let prompt = template.intro
-        .replace('[TARGET_LANGUAGE]', config.targetLanguage)
-        .replace('[CEFR]', config.cefr)
-        .replace('[WORDFIELD_SOURCE_TYPE]', localizedSourceType)
-        .replace('[WORDFIELD_OUTPUT_TYPE]', localizedOutputType);
-
-      // Add requirements if they exist in the template
-      if (template.requirements?.length) {
-        prompt += '\n\n' + template.requirementsIntro;
-        template.requirements.forEach((req) => {
-          prompt += '\n- ' + req.replace('[CEFR]', config.cefr);
-        });
-        if (config.wordCount) {
-          prompt +=
-            '\n- ' +
-            template.wordCountRequirement.replaceAll(
-              '[COUNT]',
-              String(config.wordCount)
-            );
-        }
-      }
-
-      return prompt;
-    } catch (error) {
-      console.error('Error generating wordfield prompt:', error);
-      return `Error generating prompt: ${
-        error instanceof Error ? error.message : 'Unknown error'
-      }`;
-    }
+    return buildWordfieldPrompt(config);
   }
 
   /** System prompt that makes a chatbot play a persona for the learners. */
@@ -612,45 +470,6 @@ export class PromptTemplateService {
   }
 
   generateKorrekturPrompt(config: KorrekturPromptConfig): string {
-    const template = korrekturPromptTemplates[config.targetLanguage];
-    if (!template) {
-      throw new Error(
-        `No template found for language: ${config.targetLanguage}`
-      );
-    }
-
-    const localizedSourceType =
-      this.korrekturSourceTypeTranslations[config.targetLanguage][
-        config.sourceType
-      ];
-
-    // [CEFR] appears twice in the intro (level display + strictness section)
-    const parts: string[] = [
-      template.intro
-        .replaceAll('[KORREKTUR_SOURCE_TYPE]', localizedSourceType)
-        .replaceAll('[CEFR]', config.cefr),
-    ];
-
-    if (config.includeFeedback) {
-      parts.push(
-        '',
-        template.feedbackSection.replaceAll('[CEFR]', config.cefr)
-      );
-      if (config.criteriaSourceType) {
-        const criteriaLabel =
-          korrekturCriteriaSourceTypeTranslations[config.targetLanguage][
-            config.criteriaSourceType
-          ];
-        parts.push(
-          '',
-          template.criteriaNote.replaceAll(
-            '[CRITERIA_SOURCE_TYPE]',
-            criteriaLabel
-          )
-        );
-      }
-    }
-
-    return parts.join('\n');
+    return buildKorrekturPrompt(config);
   }
 }

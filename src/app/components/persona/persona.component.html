@@ -189,13 +189,27 @@
             Zum Abschluss kurzes Feedback zur Sprache geben
           </mat-slide-toggle>
           @if (hasClosing()) {
-            <p class="field-hint">
-              Die Persona verabschiedet sich und verlässt dann die Rolle.
-              @if (stopWord(); as word) {
-                Die Lernenden beenden das Gespräch mit dem Wort „{{ word }}“.
-              }
-            </p>
+            <p class="field-hint">Die Persona verabschiedet sich und verlässt dann die Rolle.</p>
           }
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Stopp-Wort oder -Satz (optional)</mat-label>
+            <input matInput formControlName="stopWord" maxlength="60"
+              [placeholder]="defaultStopWord() ? 'z. B. ' + defaultStopWord() : ''"
+              [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)">
+            <mat-hint>
+              @if (stopWord(); as word) {
+                Die Lernenden beenden das Gespräch mit „{{ word }}“.
+              } @else {
+                Ohne Eingabe enthält der Prompt kein Stopp-Wort, solange kein Abschluss gewählt ist.
+              }
+              @if (hasClosing() && defaultStopWord() && !form.get('stopWord')?.value?.trim()) {
+                Tragen Sie hier ein eigenes Wort oder einen eigenen Satz ein, um das zu ändern.
+              }
+            </mat-hint>
+          </mat-form-field>
         </div>
 
         <div class="form-row">

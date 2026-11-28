@@ -73,6 +73,26 @@ describe('PersonaComponent', () => {
     expect(prompt).not.toContain('Formato di output');
   });
 
+  it('ends the chat with the default stop word or the teacher\'s own', async () => {
+    await create();
+    expect(component.stopWord()).toBeNull();
+    component.form.patchValue({
+      targetLanguage: 'italiano',
+      cefr: 'A2',
+      persona: 'Leonardo da Vinci',
+    });
+    // The closing summary is on by default, so the default word applies
+    expect(component.stopWord()).toBe('FINE');
+    component.form.patchValue({ closingSummary: false });
+    expect(component.stopWord()).toBeNull();
+
+    component.form.patchValue({ stopWord: ' Ciao  Leonardo ' });
+    expect(component.stopWord()).toBe('Ciao Leonardo');
+    component.onSubmit();
+    expect(component.generatedPrompt()).toContain('«Ciao Leonardo»');
+    expect(component.generatedPrompt()).not.toContain('FINE');
+  });
+
   it('offers the literary-tense switch only for Italian and French', async () => {
     await create();
     expect(component.literaryTense()).toBeNull();
