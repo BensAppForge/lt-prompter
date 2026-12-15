@@ -11,7 +11,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { CEFRLevel, Language } from '../../models/preferences.model';
+import { CEFRLevel, MaterialLanguage } from '../../models/preferences.model';
 import {
   isOutputFormat,
   OutputFormat,
@@ -29,8 +29,8 @@ import { SaveToLibraryDialogComponent } from './save-to-library-dialog/save-to-l
 /** Library metadata for a generated prompt. */
 export interface SaveToLibraryData {
   category: PromptCategory;
-  targetLanguage: Language;
-  cefr: CEFRLevel;
+  targetLanguage: MaterialLanguage;
+  cefr: CEFRLevel | null;
   name: string;
   description: string;
   tags: string[];
@@ -127,11 +127,11 @@ export abstract class BaseExerciseComponent {
   }
 
   // --- Language ---
-  getLanguageCode(language: Language | null | undefined): string {
+  getLanguageCode(language: MaterialLanguage | null | undefined): string {
     return this.languageService.getSpellcheckCode(language);
   }
 
-  displayLanguage(lang: Language): string {
+  displayLanguage(lang: MaterialLanguage): string {
     return this.languageService.displayLanguage(lang);
   }
 
@@ -163,7 +163,8 @@ export abstract class BaseExerciseComponent {
         : saveData.editorConfig;
     this.saveData = { ...saveData, editorConfig };
     this.result.set({
-      text: appendOutputFormat(prompt, saveData.targetLanguage, this.effectiveOutputFormat()),
+      text: saveData.targetLanguage === 'Deutsch' ? prompt :
+        appendOutputFormat(prompt, saveData.targetLanguage, this.effectiveOutputFormat()),
       lang: this.getLanguageCode(saveData.targetLanguage),
     });
     this.savedText.set(null);

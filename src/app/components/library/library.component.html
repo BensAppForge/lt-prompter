@@ -100,7 +100,7 @@
                                 <div class="prompt-meta">
                                     <span class="category">{{ getCategoryLabel(prompt.category) }}</span>
                                     <span class="language">{{ displayLanguage(prompt.targetLanguage) }}</span>
-                                    <span class="cefr">{{ prompt.cefr }}</span>
+                                    @if (prompt.cefr) { <span class="cefr">{{ prompt.cefr }}</span> }
                                     @if (prompt.collection) {
                                         <span class="collection">
                                             <mat-icon inline>folder</mat-icon>

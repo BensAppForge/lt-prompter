@@ -22,12 +22,11 @@ import {
   PROMPT_CATEGORY_LABELS,
   PromptCategory,
 } from '../../../models/library.model';
-import { Language, CEFRLevel } from '../../../models/preferences.model';
 
 export interface SaveToLibraryDialogData {
   category: PromptCategory;
-  targetLanguage: Language;
-  cefr: CEFRLevel;
+  targetLanguage: LibraryPrompt['targetLanguage'];
+  cefr: LibraryPrompt['cefr'];
   content: string;
   name?: string;
   description?: string;
@@ -116,7 +115,8 @@ export interface SaveToLibraryDialogData {
           </mat-form-field>
 
           <p class="details">
-            {{ getCategoryLabel(data.category) }} · {{ language.displayLanguage(data.targetLanguage) }} · {{ data.cefr }}
+            {{ getCategoryLabel(data.category) }} · {{ language.displayLanguage(data.targetLanguage) }}
+            @if (data.cefr) { · {{ data.cefr }} }
           </p>
         </div>
       </mat-dialog-content>

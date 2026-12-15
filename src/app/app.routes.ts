@@ -92,6 +92,18 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'mindmap',
+    data: { editor: 'mindmap' },
+    loadComponent: () => import('./components/markdown-editor/markdown-editor.component')
+      .then(m => m.MarkdownEditorComponent),
+  },
+  {
+    path: 'puzzle',
+    data: { editor: 'puzzle' },
+    loadComponent: () => import('./components/markdown-editor/markdown-editor.component')
+      .then(m => m.MarkdownEditorComponent),
+  },
+  {
     path: 'help',
     loadComponent: () =>
       import('./components/help/help.component').then((m) => m.HelpComponent),

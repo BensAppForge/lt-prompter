@@ -9,7 +9,8 @@ import {
   CEFR_LEVELS,
   CEFRLevel,
   LANGUAGES,
-  Language,
+  MATERIAL_LANGUAGES,
+  MaterialLanguage,
 } from '../models/preferences.model';
 
 /** A library entry as it is written to the DB (id and timestamps are added
@@ -65,14 +66,16 @@ function sanitizePrompt(raw: unknown): ImportablePrompt | null {
   const name = typeof raw['name'] === 'string' ? raw['name'].trim() : '';
   const content = typeof raw['content'] === 'string' ? raw['content'] : '';
   const category = raw['category'] as PromptCategory;
-  const targetLanguage = raw['targetLanguage'] as Language;
-  const cefr = raw['cefr'] as CEFRLevel;
+  const markdown = category === 'mindmap' || category === 'puzzle';
+  const languages: readonly MaterialLanguage[] = markdown ? MATERIAL_LANGUAGES : LANGUAGES;
+  const targetLanguage = raw['targetLanguage'] as MaterialLanguage;
+  const cefr = raw['cefr'] as CEFRLevel | null;
   if (
     !name ||
     !content.trim() ||
     !PROMPT_CATEGORIES.includes(category) ||
-    !LANGUAGES.includes(targetLanguage) ||
-    !CEFR_LEVELS.includes(cefr)
+    !languages.includes(targetLanguage) ||
+    (cefr === null ? !markdown : !CEFR_LEVELS.includes(cefr))
   ) {
     return null;
   }

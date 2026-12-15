@@ -20,6 +20,10 @@ export const LANGUAGES: readonly Language[] = [
   'italiano',
 ];
 
+/** The Markdown editors also serve German-language subject lessons. */
+export type MaterialLanguage = Language | 'Deutsch';
+export const MATERIAL_LANGUAGES: readonly MaterialLanguage[] = [...LANGUAGES, 'Deutsch'];
+
 export const CEFR_LEVELS: readonly CEFRLevel[] = [
   'A1',
   'A1+',

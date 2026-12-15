@@ -43,6 +43,9 @@ import {
 
 import { PersonaPromptConfig } from '../models/persona.model';
 import { buildPersonaPrompt } from '../templates/persona-prompts';
+import { MindmapPromptConfig, PuzzlePromptConfig } from '../models/markdown.model';
+import { buildMindmapPrompt } from '../templates/mindmap-prompts';
+import { buildPuzzlePrompt } from '../templates/puzzle-prompts';
 
 @Injectable({
   providedIn: 'root',
@@ -488,5 +491,13 @@ export class PromptTemplateService {
 
   generateKorrekturPrompt(config: KorrekturPromptConfig): string {
     return correctionGuidance(config) + '\n\n' + buildKorrekturPrompt(config);
+  }
+
+  generateMindmapPrompt(config: MindmapPromptConfig): string {
+    return buildMindmapPrompt(config);
+  }
+
+  generatePuzzlePrompt(config: PuzzlePromptConfig): string {
+    return buildPuzzlePrompt(config);
   }
 }

@@ -43,8 +43,8 @@ import {
 import {
   CEFR_LEVELS,
   CEFRLevel,
-  LANGUAGES,
-  Language,
+  MATERIAL_LANGUAGES,
+  MaterialLanguage,
 } from '../../models/preferences.model';
 import { ScrollService } from '../../shared/services/scroll.service';
 import { ConfirmDialogComponent } from '../shared/confirm-dialog/confirm-dialog.component';
@@ -84,13 +84,13 @@ export class LibraryComponent implements OnInit {
 
   searchForm = this.fb.group({
     category: this.fb.control<PromptCategory | null>(null),
-    targetLanguage: this.fb.control<Language | null>(null),
+    targetLanguage: this.fb.control<MaterialLanguage | null>(null),
     cefr: this.fb.control<CEFRLevel | null>(null),
     collection: this.fb.control<string | null>(null),
     searchTerm: this.fb.control(''),
   });
   readonly categories = PROMPT_CATEGORIES;
-  readonly languages = LANGUAGES;
+  readonly languages = MATERIAL_LANGUAGES;
   readonly cefrLevels = CEFR_LEVELS;
   private readonly prompts = signal<LibraryPrompt[]>([]);
   readonly hasEntries = computed(() => this.prompts().length > 0);
@@ -391,11 +391,11 @@ export class LibraryComponent implements OnInit {
     );
   }
 
-  getLanguageCode(language: Language | null | undefined): string {
+  getLanguageCode(language: MaterialLanguage | null | undefined): string {
     return this.languageService.getSpellcheckCode(language);
   }
 
-  displayLanguage(language: Language): string {
+  displayLanguage(language: MaterialLanguage): string {
     return this.languageService.displayLanguage(language);
   }
 

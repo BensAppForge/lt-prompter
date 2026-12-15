@@ -3,11 +3,11 @@ import { NgxIndexedDBService } from 'ngx-indexed-db';
 import { Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { LibraryPrompt, PromptCategory } from '../models/library.model';
-import { Language, CEFRLevel } from '../models/preferences.model';
+import { MaterialLanguage, CEFRLevel } from '../models/preferences.model';
 
 export interface SearchQuery {
   category?: PromptCategory | null;
-  targetLanguage?: Language | null;
+  targetLanguage?: MaterialLanguage | null;
   cefr?: CEFRLevel | null;
   collection?: string | null;
   searchTerm?: string;

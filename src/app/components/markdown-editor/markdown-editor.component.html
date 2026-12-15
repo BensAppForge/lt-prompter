@@ -1,0 +1,165 @@
+<div class="page-container">
+  <div class="back-button-container">
+    <button mat-icon-button (click)="navigateToDashboard()" aria-label="Zurück zum Dashboard">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+  </div>
+  <mat-card class="editor-card">
+    <mat-card-header>
+      <mat-card-title role="heading" aria-level="1">
+        {{ isMap ? 'Mindmap erstellen' : 'Worträtsel erstellen' }}
+      </mat-card-title>
+      <mat-card-subtitle>
+        @if (isMap) {
+          <a [href]="target.url" target="_blank" rel="noopener noreferrer">BAF Maps<mat-icon>open_in_new</mat-icon></a>
+          macht aus Ihrer Markdown-Datei eine Mindmap, die Sie kostenlos bearbeiten und als PDF oder Bild teilen können.
+        } @else {
+          Mit <a [href]="target.url" target="_blank" rel="noopener noreferrer">Puzzle Maker<mat-icon>open_in_new</mat-icon></a>
+          erstellen Sie kostenlos Kreuzwort- und Wortsuchrätsel zum Ausdrucken oder zum Lösen im Browser.
+        }
+      </mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-row">
+          @if (isMap) {
+            <mat-button-toggle-group formControlName="mode" aria-label="Art der Mindmap">
+              <mat-button-toggle value="vocabulary">Wortschatz</mat-button-toggle>
+              <mat-button-toggle value="subject">Sachthema</mat-button-toggle>
+            </mat-button-toggle-group>
+          } @else {
+            <mat-button-toggle-group class="puzzle-types" formControlName="puzzleType" aria-label="Rätselart"
+              (change)="fields.clues.setValue($event.value === 'wordsearch' ? 'none' : 'definition')">
+              <mat-button-toggle value="crossword">Kreuzworträtsel</mat-button-toggle>
+              <mat-button-toggle value="wordsearch">Wortsuchrätsel</mat-button-toggle>
+            </mat-button-toggle-group>
+          }
+        </div>
+
+        <app-language-fields [markdown]="true" />
+        @let from = fields.sourceType.value;
+        @let subject = isMap && fields.mode.value === 'subject';
+        <div class="form-row source-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Grundlage</mat-label>
+            <mat-select formControlName="sourceType">
+              @for (source of sources; track source.value) {
+                <mat-option [value]="source.value">{{ source.label }}</mat-option>
+              }
+            </mat-select>
+            @if (from === 'text') {
+              <mat-hint>Fügen Sie den Text im KI-Tool unter dem Prompt ein.</mat-hint>
+            } @else if (from !== 'topic' && from !== 'list') {
+              <mat-hint>Hängen Sie die Datei im KI-Tool an Ihre Nachricht an.</mat-hint>
+            }
+          </mat-form-field>
+          @if (from !== 'list') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ isMap ? 'Anzahl der Einträge (optional)' : 'Anzahl der Wörter (optional)' }}</mat-label>
+              <input matInput type="number" formControlName="count" min="1" step="1" placeholder="Automatisch">
+              <mat-error>Geben Sie eine positive ganze Zahl ein.</mat-error>
+            </mat-form-field>
+          }
+        </div>
+
+        @if (from === 'topic') {
+          <mat-form-field class="form-row" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Thema</mat-label>
+            <input matInput formControlName="topic" required
+              [placeholder]="subject ? 'z. B. Gewaltenteilung in Deutschland' : 'z. B. Unterwegs mit dem Zug'">
+            <mat-error>Bitte geben Sie ein Thema ein.</mat-error>
+            @if (fields.topic.dirty && fields.topic.value && !fields.topic.value.trim()) {
+              <mat-hint class="error">Bitte geben Sie ein Thema ein.</mat-hint>
+            }
+          </mat-form-field>
+        } @else if (from === 'list') {
+          <mat-form-field class="form-row" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ isMap ? 'Einträge' : 'Lösungswörter' }}</mat-label>
+            <textarea matInput formControlName="list" rows="4" required cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="8"
+              [attr.lang]="getLanguageCode(fields.targetLanguage.value)"
+              [placeholder]="subject ? 'Bundestag, Bundesregierung, Gerichte' : 'z. B. binario, treno, biglietto'"></textarea>
+            <mat-error>Bitte geben Sie mindestens einen Eintrag ein.</mat-error>
+            <mat-hint>
+              @if (fields.list.value && listIssue) {
+                <span class="error" role="alert">{{ listIssue }}</span>
+              } @else {
+                Mit Komma oder Zeilenumbruch trennen. Jeder Eintrag wird einmal verwendet.
+                @if (entries.length) { <b>Gesamt {{ entries.length }}</b> }
+              }
+            </mat-hint>
+          </mat-form-field>
+        }
+
+        @if (isMap) {
+          <mat-form-field class="form-row" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Hauptäste (optional)</mat-label>
+            <textarea matInput rows="3" formControlName="branches" cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="8"
+              [placeholder]="subject ? 'Legislative\nExekutive\nJudikative' : 'Am Bahnhof\nIm Zug'"></textarea>
+            <mat-hint>
+              @if (branchIssue) {
+                <span class="error" role="alert">{{ branchIssue }}</span>
+              } @else {
+                Ein Hauptast pro Zeile. Die KI übernimmt Ihre Bezeichnungen und Reihenfolge oder wählt passende Äste.
+              }
+            </mat-hint>
+          </mat-form-field>
+          @if (!subject && fields.targetLanguage.value !== 'Deutsch') {
+            <mat-slide-toggle class="form-row" formControlName="translations" color="primary">
+              Deutsche Übersetzungen in Klammern ergänzen
+            </mat-slide-toggle>
+          }
+        } @else {
+          <mat-form-field class="form-row" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Hinweise</mat-label>
+            <mat-select formControlName="clues">
+              @if (fields.puzzleType.value === 'wordsearch') {
+                <mat-option value="none">Nur Suchwörter</mat-option>
+              }
+              <mat-option value="definition">Umschreibungen in der Zielsprache</mat-option>
+              @if (fields.targetLanguage.value !== 'Deutsch') {
+                <mat-option value="german">Deutsche Übersetzungen</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Klasse und Schwerpunkt (optional)</mat-label>
+          <textarea matInput formControlName="focus" rows="2"
+            [placeholder]="subject ? 'z. B. 9. Klasse, wer kontrolliert wen?' : 'z. B. 7. Klasse, eine Fahrkarte kaufen'"></textarea>
+        </mat-form-field>
+        <div class="handoff">
+          <mat-icon aria-hidden="true">description</mat-icon>
+          <div>
+            <strong>{{ target.file }} für {{ target.name }}</strong>
+            <p>
+              @if (isMap) {
+                Öffnen Sie die .md-Datei aus dem KI-Tool in BAF Maps oder wählen Sie dort „Markdown einfügen“.
+              } @else {
+                Öffnen Sie in Puzzle Maker ein neues {{ fields.puzzleType.value === 'crossword' ? 'Kreuzworträtsel' : 'Wortsuchrätsel' }}.
+                Ziehen Sie die .md-Datei aus dem KI-Tool hinein oder nutzen Sie „Liste einfügen“. Wählen Sie dann „Erstellen“.
+                @if (fields.puzzleType.value === 'wordsearch' && fields.clues.value !== 'none') {
+                  Aktivieren Sie in den Optionen „In der Wortliste Hinweise statt Wörter zeigen“.
+                }
+              }
+            </p>
+            <details>
+              <summary>Formatbeispiel</summary>
+              <pre>{{ example }}</pre>
+            </details>
+          </div>
+        </div>
+        <div class="button-container">
+          <button mat-raised-button color="primary" type="submit" [disabled]="!canSubmit()">
+            <mat-icon>auto_awesome</mat-icon>Prompt generieren
+          </button>
+        </div>
+      </form>
+      @if (result(); as output) {
+        <app-prompt-result [result]="output" [savedText]="savedText()" [saving]="saving()"
+          (save)="saveToLibrary($event)" />
+      }
+    </mat-card-content>
+  </mat-card>
+</div>

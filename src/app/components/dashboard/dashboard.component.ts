@@ -70,5 +70,19 @@ export class DashboardComponent {
       route: '/library',
       description: 'Gespeicherte Prompts öffnen, anpassen und in Sammlungen organisieren.',
     },
+    {
+      title: 'Mindmap',
+      icon: 'hub',
+      color: 'teal',
+      route: EDITOR_ROUTES.mindmap,
+      description: 'Wortschatz und Sachthemen für BAF Maps gliedern.',
+    },
+    {
+      title: 'Worträtsel',
+      icon: 'grid_on',
+      color: 'purple',
+      route: EDITOR_ROUTES.puzzle,
+      description: 'Kreuzworträtsel und Wortsuchrätsel für Puzzle Maker vorbereiten.',
+    },
   ] as const;
 }

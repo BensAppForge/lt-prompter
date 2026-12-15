@@ -3,16 +3,16 @@ import { Version } from '../models/version.model';
 
 // When releasing, move the previous entry to changelog/history.ts.
 export const CURRENT_VERSION: Version = {
-  id: 27,
-  versionNumber: '1.11.0',
+  id: 28,
+  versionNumber: '1.12.0',
   releaseDate: new Date('2026-12-15'),
-  shortDescription: 'Lernziele, Infinitive und mehr Platz zum Schreiben',
+  shortDescription: 'Mindmaps für BAF Maps und Worträtsel für Puzzle Maker',
   longDescription: `
-    • Grammatik und Textverständnis bieten eine Auswahl für Lernziel und Lesefokus. Die Prompts berücksichtigen das gewählte Sprachniveau und verlangen eine Prüfung der Aufgaben und Lösungen.
-    • Bei Grammatikübungen können Sie zu jedem Phänomen Infinitive vorgeben. Sie erscheinen in Klammern direkt nach der jeweiligen Lücke.
-    • Arbeitsblätter erhalten Vorgaben für doppelten Zeilenabstand und zwei Unterstriche je Lösungszeichen. In Tabellen bleibt das Antwortfeld leer.
-    • Die letzte Eingabe bei Vokabeln und Grammatik wird auch ohne Eingabetaste übernommen. Gespeicherte Prompts behalten ihren ursprünglichen Text.
-    • Überarbeitete Startseite, übersichtlichere Formulare und verbesserte Bedienung der Bibliothek auf kleinen Bildschirmen.
+    • Mit dem neuen Mindmap-Editor strukturieren Sie Wortschatz oder Sachthemen. Sie können Hauptäste vorgeben und Vokabeln um deutsche Übersetzungen ergänzen.
+    • Der neue Editor für Worträtsel erstellt Prompts für Kreuzworträtsel und Wortsuchrätsel. Wählen Sie Umschreibungen, deutsche Übersetzungen oder für die Wortsuche eine reine Wortliste.
+    • Beide Editoren unterstützen ein Thema, eigene Einträge oder eine Quelle im KI-Tool. Deutsch ist als zusätzliche Zielsprache verfügbar, die Wahl des Sprachniveaus ist optional.
+    • Die Prompts fordern eine .md-Datei an. Hinweise zum Import und Links zu den beiden kostenlosen Apps finden Sie direkt im jeweiligen Editor und in der Hilfe.
+    • Beide Promptarten können Sie in der Bibliothek speichern, filtern und wieder im Editor öffnen.
   `.trim(),
 };
 

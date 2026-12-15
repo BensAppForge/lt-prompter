@@ -1,4 +1,4 @@
-# LT Prompter für den Fremdsprachenunterricht
+# LT Prompter für den Unterricht
 
 Mit LT Prompter formulieren Sie Arbeitsaufträge für ein KI-Tool. Sie wählen die Zielsprache, das Sprachniveau und die gewünschten Aufgaben. Die App erstellt daraus einen Prompt, den Sie vor dem Kopieren bearbeiten können.
 
@@ -13,8 +13,10 @@ Mit LT Prompter formulieren Sie Arbeitsaufträge für ein KI-Tool. Sie wählen d
 | Wortfelder | Thema oder Quelle und Darstellung als Tabelle oder Mindmap in Markdown |
 | Korrektur | Ausführliche Korrektur oder eine reduzierte Übungsseite mit Hinweisen für Lernende |
 | Persona-Chat | Gesprächsrolle, Themen, Gesprächsziel und Regeln für den Abschluss |
+| Mindmap | Wortschatz oder Sachthema, gewünschte Hauptäste und Einträge für BAF Maps |
+| Worträtsel | Kreuzworträtsel oder Wortsuchrätsel, Wörter und Hinweise für Puzzle Maker |
 
-1. Öffnen Sie einen Editor und wählen Sie Englisch, Französisch, Italienisch oder Spanisch sowie das CEFR-Niveau. Unter **Einstellungen** können Sie Vorgaben für neue Prompts speichern.
+1. Öffnen Sie einen Editor und wählen Sie Englisch, Französisch, Italienisch oder Spanisch sowie das CEFR-Niveau. Für Mindmaps und Rätsel ist auch Deutsch verfügbar und das Niveau optional. Unter **Einstellungen** können Sie Vorgaben für neue Prompts speichern.
 2. Füllen Sie die Felder aus und wählen Sie **Prompt generieren**. Prüfen Sie den Text und passen Sie ihn bei Bedarf über **Bearbeiten** an.
 3. Wählen Sie **Kopieren** und fügen Sie den Prompt in Ihr KI-Tool ein. Hängen Sie dort die ausgewählte Quelldatei an oder ergänzen Sie den Ausgangstext. Die Dateiauswahl in LT Prompter beschreibt der KI, welche Quelle sie erwarten soll.
 4. Prüfen Sie das Ergebnis vor dem Einsatz im Unterricht. Falls der Editor **Ausgabe als Datei** anbietet, können Sie eine Word-Datei, ein PDF oder beides anfordern. Die Dateierstellung hängt vom verwendeten KI-Tool ab.
@@ -24,6 +26,13 @@ Die Felder **Lernziel** und **Lesefokus** sind optional. In der Voreinstellung r
 Nach dem Hinzufügen eines Phänomens können Sie unter **Infinitive** die gewünschten Verben angeben. Trennen Sie die Einträge durch Kommas oder Zeilenumbrüche. Zu jedem Eintrag entsteht eine Lücke mit dem Infinitiv direkt dahinter in Klammern. Das Feld **Hinweis für die KI** ist für Ihre Anweisungen bestimmt. Wählen Sie mehr Beispiele als Einträge, beginnt die Liste wieder von vorn.
 
 Auf Arbeitsblättern sind für handschriftliche Antworten doppelter Zeilenabstand (2,0) und zwei Unterstriche pro Zeichen der einzusetzenden Lösung vorgesehen. In Tabellen dient der Zellrahmen als Schreiblinie.
+
+## Markdown-Dateien für zwei kostenlose Apps
+
+Für beide Editoren können Sie ein Thema, eine eigene Liste oder eine Quelle im KI-Tool wählen. Das KI-Tool soll eine Datei liefern. Gibt es einen Codeblock aus, kopieren Sie nur den Inhalt.
+
+- In [BAF Maps](https://baf-maps.netlify.app/) wählen Sie **Datei importieren** für `mindmap.md` oder **Markdown einfügen**. Die Mindmap können Sie bearbeiten und als PDF oder Bild teilen. Für ein Sachthema wie Gewaltenteilung lassen sich die Hauptäste Legislative, Exekutive und Judikative vorgeben.
+- Öffnen Sie in [Puzzle Maker](https://puzzmaker.netlify.app/) ein neues Rätsel der gewählten Art und ziehen Sie `puzzle.md` hinein. Alternativ nutzen Sie **Liste einfügen**. Mit **Erstellen** erzeugen Sie das Gitter zum Ausdrucken oder zum Spielen im Browser.
 
 ## Prompts wiederverwenden
 

@@ -1,4 +1,4 @@
-import { Language, CEFRLevel } from './preferences.model';
+import { MaterialLanguage, CEFRLevel } from './preferences.model';
 
 export type PromptCategory =
   | 'vocabulary'
@@ -7,7 +7,9 @@ export type PromptCategory =
   | 'clone'
   | 'wordfield'
   | 'korrektur'
-  | 'persona';
+  | 'persona'
+  | 'mindmap'
+  | 'puzzle';
 
 /** Each category's editor route — the only routes an `EditorConfig` may
  * point to. */
@@ -19,6 +21,8 @@ export const EDITOR_ROUTES: Readonly<Record<PromptCategory, string>> = {
   wordfield: '/wordfield',
   korrektur: '/korrektur',
   persona: '/persona',
+  mindmap: '/mindmap',
+  puzzle: '/puzzle',
 };
 
 export const PROMPT_CATEGORIES = Object.keys(
@@ -35,6 +39,8 @@ export const PROMPT_CATEGORY_LABELS: Readonly<Record<PromptCategory, string>> =
     wordfield: 'Wortfeld',
     korrektur: 'Korrektur',
     persona: 'Persona-Chat',
+    mindmap: 'Mindmap',
+    puzzle: 'Worträtsel',
   };
 
 /** Snapshot of an editor's form state so a saved prompt can be reopened
@@ -51,8 +57,8 @@ export interface LibraryPrompt {
   name: string;
   description?: string;
   category: PromptCategory;
-  targetLanguage: Language;
-  cefr: CEFRLevel;
+  targetLanguage: MaterialLanguage;
+  cefr: CEFRLevel | null;
   content: string;
   createdAt: Date;
   updatedAt: Date;

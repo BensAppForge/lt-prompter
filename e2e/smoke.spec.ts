@@ -453,7 +453,7 @@ test('narrow screens: all editors fit and toolbar links stay reachable in dark m
   const links = await page.locator('.card-link').evaluateAll(cards =>
     cards.map(card => card.getAttribute('href')!)
   );
-  expect(links).toHaveLength(8);
+  expect(links).toHaveLength(10);
   for (const route of links) {
     await page.goto(route);
     await expect(page.locator('.page-container')).toBeVisible();
@@ -590,4 +590,110 @@ test('reading: older saved prompts keep their text and get a default goal on reg
   await page.goto('/library');
   await page.getByRole('button', { name: 'Prompt anzeigen', exact: true }).click();
   await expect(viewer).toHaveText('Original prompt with manual edits');
+});
+
+async function reopenMarkdownPrompt(page: Page, category: string, route: string) {
+  const save = page.getByRole('button', { name: 'In Bibliothek speichern' });
+  await save.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(save).toContainText('Gespeichert');
+  await page.goto('/library');
+  await selectMat(page, 'category', category);
+  await expect(page.locator('.prompt-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Prompt im Editor öffnen' }).click();
+  await page.waitForURL('**/' + route);
+}
+
+test('mindmap: a German subject map keeps branch order, count and focus without a CEFR level', async ({ page }) => {
+  await page.goto('/dashboard');
+  await page.locator('.card-link[href="/mindmap"]').click();
+  await expect(page.locator('mat-card-subtitle a')).toHaveAttribute('href', 'https://baf-maps.netlify.app/');
+  await page.getByText('Sachthema', { exact: true }).click();
+  await selectMat(page, 'targetLanguage', 'Deutsch');
+  const generate = page.getByRole('button', { name: 'Prompt generieren' });
+  const topic = page.locator('[formcontrolname=topic]');
+  await topic.fill('    ');
+  await expect(generate).toBeDisabled();
+  await topic.fill('Gewaltenteilung');
+  const count = page.locator('[formcontrolname=count]');
+  await count.fill('2');
+  const branches = page.locator('[formcontrolname=branches]');
+  await branches.fill('Legislative\nExekutive\nJudikative');
+  await expect(generate).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('mindestens ein Eintrag');
+  await count.fill('9');
+  await page.locator('[formcontrolname=focus]').fill('9. Klasse');
+  const prompt = await generatedPrompt(page);
+  expect(prompt).toContain('BAF Maps');
+  expect(prompt).toContain('mindmap.md');
+  expect(prompt).toContain('Genau 9 Einträge');
+  expect(prompt).toContain('## Legislative\n## Exekutive\n## Judikative');
+  expect(prompt).toContain('9. Klasse');
+  expect(prompt).not.toContain('Niveau');
+  await topic.fill('Andere Eingabe');
+  await reopenMarkdownPrompt(page, 'Mindmap', 'mindmap');
+  await expect(topic).toHaveValue('Gewaltenteilung');
+  await expect(branches).toHaveValue('Legislative\nExekutive\nJudikative');
+  expect(await generatedPrompt(page)).toBe(prompt);
+});
+
+test('mindmap: attached sources and translations follow only visible choices', async ({ page }) => {
+  await page.goto('/mindmap');
+  await selectMat(page, 'targetLanguage', 'English');
+  await selectMat(page, 'cefr', 'A2+');
+  await page.locator('[formcontrolname=topic]').fill('OTHER_TOPIC');
+  await selectMat(page, 'sourceType', 'PDF im KI-Tool');
+  await page.getByRole('switch').click();
+  const original = await generatedPrompt(page);
+  expect(original).toContain('German translation');
+  expect(original).toContain('attached PDF');
+  expect(original).toContain('A2+');
+  expect(original).not.toContain('OTHER_TOPIC');
+  await page.getByText('Sachthema', { exact: true }).click();
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Prompt generieren' }).click();
+  const result = page.locator('.prompt-container pre');
+  await expect(result).toContainText('facts from opinions');
+  await expect(result).not.toContainText('German translation');
+  await expect(page.locator('app-output-format-field, input[type=file]')).toHaveCount(0);
+});
+
+test('puzzle: use the exact list, switch clue formats and restore the word search', async ({ page }) => {
+  await page.goto('/dashboard');
+  await page.locator('.card-link[href="/puzzle"]').click();
+  await expect(page.locator('mat-card-subtitle a')).toHaveAttribute('href', 'https://puzzmaker.netlify.app/');
+  await selectMat(page, 'targetLanguage', 'Italiano');
+  await selectMat(page, 'cefr', 'A2');
+  await page.locator('[formcontrolname=count]').fill('17');
+  await selectMat(page, 'sourceType', 'Eigene Liste');
+  const list = page.locator('[formcontrolname=list]');
+  const generate = page.getByRole('button', { name: 'Prompt generieren' });
+  await list.fill('check-in, check in');
+  await expect(generate).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('dasselbe Lösungswort');
+  await list.fill('treno, caffè\nvaligia');
+  await selectMat(page, 'clues', 'Deutsche Übersetzungen');
+  const crossword = await generatedPrompt(page);
+  expect(crossword).toContain('Puzzle Maker');
+  expect(crossword).toContain('puzzle.md');
+  expect(crossword).toContain('cruciverba');
+  expect(crossword).toContain('Soluzione,Indizio');
+  expect(crossword).toContain('traduzione precisa in tedesco');
+  expect(crossword).toContain('- treno\n- caffè\n- valigia');
+  expect(crossword).not.toContain('17');
+  await page.getByText('Wortsuchrätsel', { exact: true }).click();
+  await generate.click();
+  const result = page.locator('.prompt-container pre');
+  await expect(result).toContainText('Una sola parola da cercare');
+  await expect(result).not.toContainText('Soluzione,Indizio');
+  const search = await result.innerText();
+  await reopenMarkdownPrompt(page, 'Worträtsel', 'puzzle');
+  await expect(list).toHaveValue('treno, caffè\nvaligia');
+  expect(await generatedPrompt(page)).toBe(search);
+  await page.getByText('Kreuzworträtsel', { exact: true }).click();
+  await expect(page.locator('[formcontrolname=clues]')).toContainText('Umschreibungen');
+  await selectMat(page, 'clues', 'Deutsche Übersetzungen');
+  await selectMat(page, 'targetLanguage', 'Deutsch');
+  await expect(page.locator('[formcontrolname=clues]')).toContainText('Umschreibungen');
 });

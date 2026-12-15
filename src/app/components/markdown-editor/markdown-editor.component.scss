@@ -1,0 +1,60 @@
+mat-card-subtitle a {
+  font-weight: 500;
+  white-space: nowrap;
+  mat-icon {
+    width: 1em;
+    height: 1em;
+    font-size: 0.96em;
+    margin-left: 4px;
+    vertical-align: text-top;
+  }
+}
+
+mat-button-toggle-group { width: 100%; }
+mat-button-toggle { width: 50%; }
+.source-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px 16px;
+  align-items: start;
+}
+mat-slide-toggle { display: block; }
+.error { color: var(--error-color); }
+
+.handoff {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--prompt-background);
+  line-height: 1.45;
+  font-size: .94rem;
+  color: var(--text-secondary);
+  > div { min-width: 0; width: 100%; }
+  strong { color: var(--text-color); }
+  mat-icon { flex: none; color: var(--primary-color); }
+  p { margin: 4px 0 6px; }
+  summary { cursor: pointer; color: var(--primary-color); font-weight: 500; }
+  pre {
+    margin: 10px 0 0;
+    padding: 12px;
+    background: var(--surface-color);
+    border-radius: 8px;
+    color: var(--text-color);
+    white-space: pre-wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .puzzle-types {
+    flex-direction: column;
+    mat-button-toggle {
+      width: 100%;
+      border-left: none;
+      + mat-button-toggle { border-top: 1px solid var(--field-border); }
+    }
+  }
+  .handoff { padding: 12px; }
+  .handoff mat-icon { display: none; }
+}
