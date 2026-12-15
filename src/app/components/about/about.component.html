@@ -18,11 +18,8 @@
 
     <section class="about-section">
         <h2>Über LT Prompter</h2>
-        <p>LT Prompter ist ein Werkzeug zur Erstellung von Lernmaterialien für den Fremdsprachenunterricht. Die
-            Anwendung
-            ermöglich es, verschiedene Arten von Übungen und Prompts zu generieren, die im Fremdsprachenunterricht
-            eingesetzt
-            werden können.</p>
+        <p>Mit LT Prompter erstellen Lehrkräfte Prompts für den Fremdsprachenunterricht. Sie kopieren den fertigen
+            Prompt in ein KI-Tool ihrer Wahl und fügen dort bei Bedarf eine Quelle hinzu.</p>
     </section>
 
     <section class="about-section">
@@ -39,7 +36,7 @@
 
     <section class="about-section">
         <h2>Version</h2>
-        <p>Version: {{ currentVersion }}</p>
-        <p>Stand: {{ currentDate | date:'dd.MM.yyyy' }}</p>
+        <p>Version {{ version.versionNumber }}</p>
+        <p>Veröffentlicht am {{ version.releaseDate | date:'dd.MM.yyyy':'UTC' }}</p>
     </section>
 </div>

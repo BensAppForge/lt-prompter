@@ -47,7 +47,7 @@ export interface EditorConfig {
 }
 
 export interface LibraryPrompt {
-  id: string;
+  id: number | string;
   name: string;
   description?: string;
   category: PromptCategory;

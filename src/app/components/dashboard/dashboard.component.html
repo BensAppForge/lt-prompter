@@ -1,0 +1,41 @@
+<div class="dashboard">
+  <header>
+    <div>
+      <h1>Unterricht vorbereiten</h1>
+      <p>Erstellen Sie einen Prompt für Ihr KI-Tool oder öffnen Sie die Bibliothek.</p>
+    </div>
+    <svg class="illustration" viewBox="0 0 288 132" fill="none" aria-hidden="true">
+      <g stroke-linecap="round" stroke-linejoin="round">
+        <!-- An open workbook and a paper plane. -->
+        <path d="M37 69C-8 38 63 12 99 40s51 24 55 5c4-20-26-14-12 5 17 23 62 12 92-26"
+          stroke="var(--primary-color)" stroke-width="2" stroke-dasharray="4 7"/>
+        <g transform="rotate(-8 247 26)" stroke="var(--brand)" stroke-width="2">
+          <path d="M207 25 276 6l-24 46-18-19-9 10 2-14Z" fill="var(--brand)"/>
+          <path d="m207 25 69-19-49 23Z" fill="var(--paper)"/>
+          <path d="m227 29 49-23-42 27-9 10Z" fill="var(--lilac)"/>
+        </g>
+        <path d="M38 85q42-13 81 9 44-16 84 1l-9 27q-39-15-77 0-35-20-82-9Z" fill="var(--brand)" stroke="var(--brand)" stroke-width="8"/>
+        <path d="M117 117q-30-21-83-11l10-35q41-9 78 14Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>
+        <path d="M117 117q29-13 78-3l10-35q-41-12-83 6Z" fill="var(--lilac)" stroke="var(--ink)" stroke-width="2.5"/>
+        <path d="M117 117q-25-24-77-19l11-35q46-1 71 22Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>
+        <path d="M117 117q30-20 76-13l9-35q-49-6-80 16Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>
+        <path d="M61 74q23 0 45 12M58 82q25 0 45 11M138 85q16-8 35-8M136 93q16-8 32-8" stroke="var(--lilac)" stroke-width="3"/>
+        <path d="m164 97-5 23 7-4 5 5 5-24Z" fill="var(--brand-detail)" stroke="var(--ink)" stroke-width="2"/>
+        <path d="M194 26q3 10 10 11-8 2-10 11-2-9-10-11 8-2 10-11Z" fill="var(--brand-detail)"/>
+        <path d="M19 93h10m-5-5v10M102 18h10m-5-5v10m116 61h14m-7-7v14" stroke="var(--sun)" stroke-width="3"/>
+      </g>
+    </svg>
+  </header>
+  <nav class="cards-grid" aria-label="Übungen und Bibliothek">
+    @for (card of cards; track card.route) {
+      <a class="card-link" [routerLink]="card.route" [attr.data-tone]="card.color">
+        <mat-card appearance="outlined">
+          <mat-icon class="card-icon">{{ card.icon }}</mat-icon>
+          <mat-icon class="arrow">arrow_forward</mat-icon>
+          <h2>{{ card.title }}</h2>
+          <p>{{ card.description }}</p>
+        </mat-card>
+      </a>
+    }
+  </nav>
+</div>

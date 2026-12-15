@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
+  HostListener,
   OnInit,
   ViewChild,
   inject,
@@ -14,21 +16,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import {
-  FormsModule,
   ReactiveFormsModule,
   NonNullableFormBuilder,
 } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, finalize, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import { ClipboardService } from '../../services/clipboard.service';
 import { LanguageService } from '../../services/language.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LibraryService } from '../../services/library.service';
+import { LibraryService, SearchQuery } from '../../services/library.service';
 import {
   ImportablePrompt,
   parseLibraryImport,
@@ -47,7 +47,6 @@ import {
   Language,
 } from '../../models/preferences.model';
 import { ScrollService } from '../../shared/services/scroll.service';
-import { AutoAnimateDirective } from '../../shared/directives/auto-animate.directive';
 import { ConfirmDialogComponent } from '../shared/confirm-dialog/confirm-dialog.component';
 
 @Component({
@@ -60,13 +59,10 @@ import { ConfirmDialogComponent } from '../shared/confirm-dialog/confirm-dialog.
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatChipsModule,
     MatDialogModule,
     MatSnackBarModule,
     MatTooltipModule,
-    FormsModule,
     ReactiveFormsModule,
-    AutoAnimateDirective,
   ],
   templateUrl: './library.component.html',
   styleUrls: ['./library.component.scss'],
@@ -77,15 +73,11 @@ export class LibraryComponent implements OnInit {
   private readonly libraryService = inject(LibraryService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
-  private readonly clipboardService = inject(ClipboardService);
+  readonly clipboardService = inject(ClipboardService);
   private readonly languageService = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly scrollService = inject(ScrollService);
   private readonly destroyRef = inject(DestroyRef);
-
-  /** Fixed toolbar height plus some breathing room, so the viewer is not
-   * scrolled underneath the toolbar. */
-  private readonly VIEWER_SCROLL_OFFSET = 80;
 
   @ViewChild('promptViewer', { read: ElementRef })
   promptViewer?: ElementRef<HTMLElement>;
@@ -100,93 +92,69 @@ export class LibraryComponent implements OnInit {
   readonly categories = PROMPT_CATEGORIES;
   readonly languages = LANGUAGES;
   readonly cefrLevels = CEFR_LEVELS;
-  readonly selectedPrompt = signal<LibraryPrompt | null>(null);
+  private readonly prompts = signal<LibraryPrompt[]>([]);
+  readonly hasEntries = computed(() => this.prompts().length > 0);
+  private readonly query = signal<SearchQuery>({});
+  private readonly selectedId = signal<LibraryPrompt['id'] | null>(null);
+  readonly selectedPrompt = computed(() => {
+    const id = this.selectedId();
+    return id === null ? null : this.prompts().find(prompt => prompt.id === id) ?? null;
+  });
+  readonly filteredPrompts = computed(() =>
+    this.libraryService.filterPrompts(this.prompts(), this.query())
+  );
+  readonly collections = computed(() => this.libraryService.collectionNames(this.prompts()));
   readonly isEditMode = signal(false);
-  readonly editedPrompt = signal<string | null>(null);
-  readonly copySuccess = signal(false);
-  readonly copyError = signal(false);
-  readonly filteredPrompts = signal<LibraryPrompt[]>([]);
-  readonly collections = signal<string[]>([]);
-  editablePrompt: string = '';
+  readonly saving = signal(false);
+  readonly draft = this.fb.control('');
 
   ngOnInit(): void {
     this.refresh();
   }
 
-  /**
-   * Reloads the library and re-applies the filters currently set in the
-   * search form, so the list stays filtered after deleting, editing or
-   * importing prompts.
-   */
+  // Refresh after switching tabs, without replacing an open draft.
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (!document.hidden && !this.isEditMode()) this.refresh();
+  }
+
   private refresh(): void {
-    this.libraryService
-      .getAllPrompts()
+    this.libraryService.getAllPrompts()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (prompts: LibraryPrompt[]) => {
-          const collections = [
-            ...new Set(
-              prompts.map((p) => p.collection).filter((c): c is string => !!c)
-            ),
-          ].sort((a, b) => a.localeCompare(b, 'de'));
-          this.collections.set(collections);
-
-          // A collection disappears with its last prompt; a filter on it
-          // would otherwise hide everything with no way to clear it.
-          const collectionFilter = this.searchForm.controls.collection;
-          if (
-            collectionFilter.value &&
-            !collections.includes(collectionFilter.value)
-          ) {
-            collectionFilter.reset();
+        next: prompts => {
+          this.prompts.set(prompts);
+          // Deleting the last item in a collection also removes its filter option.
+          const collection = this.searchForm.controls.collection;
+          if (collection.value && !this.collections().includes(collection.value)) {
+            collection.reset();
           }
-
-          const { category, targetLanguage, cefr, collection, searchTerm } =
-            this.searchForm.getRawValue();
-          this.filteredPrompts.set(
-            this.libraryService.filterPrompts(prompts, {
-              category,
-              targetLanguage,
-              cefr,
-              collection,
-              searchTerm: searchTerm.trim(),
-            })
-          );
+          const active = this.query().collection;
+          if (active && !this.collections().includes(active)) {
+            this.query.update(query => ({ ...query, collection: null }));
+          }
         },
-        error: (error: unknown) => {
-          console.error('Error loading prompts:', error);
-          this.snackBar.open('Fehler beim Laden der Prompts', 'Schließen', {
-            duration: 3000,
-          });
-        },
+        error: () => this.snackBar.open('Fehler beim Laden der Prompts', 'Schließen', {
+          duration: 3000,
+        }),
       });
   }
 
   onSearch(): void {
-    this.refresh();
+    const values = this.searchForm.getRawValue();
+    this.query.set({ ...values, searchTerm: values.searchTerm.trim() });
   }
 
   resetSearch(): void {
     this.searchForm.reset();
-    this.refresh();
+    this.onSearch();
   }
 
   viewPrompt(prompt: LibraryPrompt): void {
-    this.selectedPrompt.set(prompt);
-    this.editedPrompt.set(null);
-    this.isEditMode.set(false);
-    this.scrollToViewer();
-  }
-
-  /** The viewer sits below the prompt grid, so bring it into view. */
-  private scrollToViewer(): void {
-    // Deferred: the viewer card is only rendered by the change detection
-    // that follows this event handler.
-    setTimeout(() => {
-      const viewer = this.promptViewer?.nativeElement;
-      if (viewer) {
-        this.scrollService.scrollToBottom(viewer, this.VIEWER_SCROLL_OFFSET);
-      }
+    this.finishEditing().subscribe(proceed => {
+      if (!proceed) return;
+      this.selectedId.set(prompt.id);
+      this.scrollService.reveal(() => this.promptViewer?.nativeElement);
     });
   }
 
@@ -195,36 +163,39 @@ export class LibraryComponent implements OnInit {
     this.libraryService
       .getAllPrompts()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((prompts) => {
-        if (!prompts.length) {
-          this.snackBar.open('Keine Prompts zum Exportieren vorhanden', 'Schließen', {
-            duration: 3000,
+      .subscribe({
+        error: () => this.snackBar.open('Fehler beim Exportieren der Bibliothek', 'Schließen', { duration: 3000 }),
+        next: prompts => {
+          if (!prompts.length) {
+            this.snackBar.open('Keine Prompts zum Exportieren vorhanden', 'Schließen', {
+              duration: 3000,
+            });
+            return;
+          }
+          const payload = {
+            app: 'lt-prompter',
+            type: 'library-export',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            prompts,
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], {
+            type: 'application/json',
           });
-          return;
-        }
-        const payload = {
-          app: 'lt-prompter',
-          type: 'library-export',
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          prompts,
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], {
-          type: 'application/json',
-        });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = `lt-prompter-bibliothek-${new Date()
-          .toISOString()
-          .slice(0, 10)}.json`;
-        anchor.click();
-        URL.revokeObjectURL(url);
-        this.snackBar.open(
-          `${prompts.length} Prompts exportiert`,
-          'Schließen',
-          { duration: 3000 }
-        );
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = `lt-prompter-bibliothek-${new Date()
+            .toISOString()
+            .slice(0, 10)}.json`;
+          anchor.click();
+          URL.revokeObjectURL(url);
+          this.snackBar.open(
+            `${prompts.length} Prompts exportiert`,
+            'Schließen',
+            { duration: 3000 }
+          );
+        },
       });
   }
 
@@ -356,64 +327,68 @@ export class LibraryComponent implements OnInit {
   }
 
   closePrompt(): void {
-    this.selectedPrompt.set(null);
-    this.editedPrompt.set(null);
-    this.isEditMode.set(false);
+    this.finishEditing().subscribe(proceed => {
+      if (proceed) this.selectedId.set(null);
+    });
   }
 
   toggleEditMode(): void {
-    if (
-      this.isEditMode() &&
-      this.editablePrompt !==
-        (this.editedPrompt() || this.selectedPrompt()?.content)
-    ) {
-      // Show confirm dialog when exiting edit mode with changes
-      const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-        width: '400px',
-        data: {
-          title: 'Änderungen speichern?',
-          message: 'Möchten Sie die Änderungen am Prompt speichern?',
-          confirmText: 'Speichern',
-          cancelText: 'Verwerfen',
-        },
-      });
-
-      dialogRef.afterClosed()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((result) => {
-          if (result) {
-            this.saveEditedPrompt();
-          }
-          this.isEditMode.set(false);
-          this.editedPrompt.set(result ? this.editablePrompt : null);
-        });
-    } else {
-      this.isEditMode.update((current) => !current);
-      if (this.isEditMode()) {
-        this.editablePrompt =
-          this.editedPrompt() || this.selectedPrompt()?.content || '';
-      }
+    if (this.isEditMode()) {
+      this.finishEditing().subscribe();
+      return;
     }
+    this.draft.setValue(this.selectedPrompt()?.content ?? '');
+    this.isEditMode.set(true);
   }
 
-  /** Prompt text as currently visible, including uncommitted edits. */
-  currentPromptText(): string {
-    if (this.isEditMode()) return this.editablePrompt;
-    return this.editedPrompt() || this.selectedPrompt()?.content || '';
-  }
-
-  private copyFeedbackTimer?: ReturnType<typeof setTimeout>;
-
-  async copyToClipboard(text: string): Promise<void> {
-    clearTimeout(this.copyFeedbackTimer);
-    const success = await this.clipboardService.copy(text);
-    if (success) {
-      this.copySuccess.set(true);
-      this.copyFeedbackTimer = setTimeout(() => this.copySuccess.set(false), 2000);
-    } else {
-      this.copyError.set(true);
-      this.copyFeedbackTimer = setTimeout(() => this.copyError.set(false), 2000);
+  /** Don't leave a dirty draft until the choice and any write have completed.
+   * Dismissing the dialog with Escape/backdrop keeps the draft open. */
+  finishEditing(): Observable<boolean> {
+    if (this.saving()) return of(false);
+    const prompt = this.selectedPrompt();
+    if (!this.isEditMode() || !prompt || this.draft.value === prompt.content) {
+      this.isEditMode.set(false);
+      return of(true);
     }
+
+    const content = this.draft.value;
+    const dialog = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        title: 'Änderungen speichern?',
+        message: 'Möchten Sie die Änderungen am Prompt speichern?',
+        confirmText: 'Speichern',
+        cancelText: 'Verwerfen',
+      },
+    });
+    return dialog.afterClosed().pipe(
+      switchMap(result => {
+        if (result !== true) return of(result === false);
+        if (!content.trim()) {
+          this.snackBar.open('Der Prompt darf nicht leer sein.', 'Schließen', { duration: 3000 });
+          return of(false);
+        }
+        this.saving.set(true);
+        return this.libraryService.updatePrompt({ ...prompt, content }).pipe(
+          map(updated => {
+            this.prompts.update(items => items.map(item => item.id === updated.id ? updated : item));
+            this.snackBar.open('Prompt aktualisiert', 'Schließen', { duration: 3000 });
+            return true;
+          }),
+          catchError(() => {
+            this.snackBar.open('Fehler beim Speichern. Ihre Änderungen bleiben im Editor.', 'Schließen', {
+              duration: 4000,
+            });
+            return of(false);
+          }),
+          finalize(() => this.saving.set(false)),
+        );
+      }),
+      tap(proceed => {
+        if (proceed) this.isEditMode.set(false);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    );
   }
 
   getLanguageCode(language: Language | null | undefined): string {
@@ -422,54 +397,6 @@ export class LibraryComponent implements OnInit {
 
   displayLanguage(language: Language): string {
     return this.languageService.displayLanguage(language);
-  }
-
-  editPrompt(prompt: LibraryPrompt): void {
-    this.selectedPrompt.set(prompt);
-    this.editedPrompt.set(null);
-    this.isEditMode.set(true);
-  }
-
-  saveEditedPrompt(): void {
-    const currentPrompt = this.selectedPrompt();
-    if (!currentPrompt || !this.editablePrompt) return;
-
-    const updatedPrompt: LibraryPrompt = {
-      ...currentPrompt,
-      content: this.editablePrompt,
-      updatedAt: new Date(),
-    };
-
-    this.libraryService.updatePrompt(updatedPrompt)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.snackBar.open('Prompt aktualisiert', 'Schließen', {
-            duration: 3000,
-          });
-          this.refresh();
-          this.editedPrompt.set(this.editablePrompt);
-        },
-        error: (error: unknown) => {
-          console.error('Error updating prompt:', error);
-          this.snackBar.open(
-            'Fehler beim Aktualisieren des Prompts',
-            'Schließen',
-            {
-              duration: 3000,
-            }
-          );
-        },
-      });
-  }
-
-  async copyPrompt(prompt: LibraryPrompt): Promise<void> {
-    const success = await this.clipboardService.copy(prompt.content);
-    this.snackBar.open(
-      success ? 'Prompt in die Zwischenablage kopiert' : 'Fehler beim Kopieren',
-      'Schließen',
-      { duration: 3000 }
-    );
   }
 
   deletePrompt(prompt: LibraryPrompt): void {
@@ -493,7 +420,8 @@ export class LibraryComponent implements OnInit {
               next: () => {
                 this.refresh();
                 if (this.selectedPrompt()?.id === prompt.id) {
-                  this.closePrompt();
+                  this.isEditMode.set(false);
+                  this.selectedId.set(null);
                 }
                 this.snackBar.open('Prompt gelöscht', 'Schließen', {
                   duration: 3000,

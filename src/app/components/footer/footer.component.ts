@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { VersionService } from '../../services/version.service';
+import { CURRENT_VERSION } from '../../services/version.service';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
@@ -10,65 +10,44 @@ import { MatIconModule } from '@angular/material/icon';
   imports: [RouterLink, DatePipe, MatIconModule],
   template: `
     <footer class="app-footer">
-      <div class="footer-links">
-        <a href="mailto:a.bentivoglio@akg-schwabach.de?subject=LT-Prompter%20Supportanfrage" class="support-link">
-          <mat-icon class="footer-icon">support</mat-icon>
-          Support
-        </a>
-        <a routerLink="/changelog" class="version-link">
-          <mat-icon class="footer-icon">update</mat-icon>
-          Version {{ versionService.currentVersion()?.versionNumber }} - {{ versionService.currentVersion()?.releaseDate | date : 'dd.MM.yyyy' }}
-        </a>
+      <div class="links">
+        <a href="mailto:a.bentivoglio@akg-schwabach.de?subject=LT-Prompter%20Supportanfrage">Support</a>
+        <a routerLink="/privacy">Datenschutz</a>
+        <a routerLink="/about">Impressum</a>
       </div>
+      <a routerLink="/changelog" class="version-link">
+        <mat-icon>history</mat-icon>
+        Version {{ version.versionNumber }}
+        <span> · {{ version.releaseDate | date:'dd.MM.yyyy':'UTC' }}</span>
+      </a>
     </footer>
   `,
   styles: [`
+    .app-footer, .links, .version-link {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
     .app-footer {
-      background-color: var(--surface-color);
-      border-top: 1px solid var(--border-color);
-      color: var(--text-color);
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding: 0 16px;
-      z-index: 1000;
-    }
-
-    .footer-links {
-      display: flex;
-      gap: 20px;
-      align-items: center;
-    }
-
-    .version-link,
-    .support-link {
-      display: flex;
-      align-items: center;
-      gap: 4px;
+      max-width: var(--shell-width);
+      margin: auto;
+      box-sizing: border-box;
+      padding: 16px var(--gutter);
+      justify-content: space-between;
       color: var(--text-secondary);
-      text-decoration: none;
-      font-size: 0.9rem;
-      transition: color 0.2s ease;
-
-      &:hover {
-        color: var(--primary-color);
-      }
+      font-size: 0.875rem;
     }
-
-    .footer-icon {
-      font-size: 18px;
-      width: 18px;
-      height: 18px;
-      opacity: 0.9;
+    .links { gap: clamp(12px, 2vw, 26px); }
+    a { color: inherit; padding: 14px 0; }
+    a:hover { color: var(--primary-color); }
+    .version-link { gap: 5px; }
+    mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    @media (max-width: 620px) {
+      .app-footer { flex-direction: column; font-size: 0.825rem; }
     }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterComponent {
-  versionService = inject(VersionService);
+  readonly version = CURRENT_VERSION;
 }

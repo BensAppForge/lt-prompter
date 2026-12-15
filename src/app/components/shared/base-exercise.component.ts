@@ -2,12 +2,10 @@ import {
   computed,
   DestroyRef,
   Directive,
-  effect,
-  ElementRef,
   inject,
   signal,
-  ViewChild,
 } from '@angular/core';
+import { EMPTY, finalize, switchMap } from 'rxjs';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -21,14 +19,11 @@ import {
 import { appendOutputFormat } from '../../templates/output-format-prompts';
 import {
   EditorConfig,
-  LibraryPrompt,
   PromptCategory,
 } from '../../models/library.model';
-import { ClipboardService } from '../../services/clipboard.service';
 import { LibraryService } from '../../services/library.service';
 import { LanguageService } from '../../services/language.service';
 import { SettingsService } from '../../services/settings.service';
-import { ScrollService } from '../../shared/services/scroll.service';
 import { SaveToLibraryDialogComponent } from './save-to-library-dialog/save-to-library-dialog.component';
 
 /** Library metadata for a generated prompt. */
@@ -44,7 +39,7 @@ export interface SaveToLibraryData {
 
 /**
  * Base class for all exercise prompt-generator components.
- * Provides shared state, clipboard, edit mode, scroll, and save-to-library logic.
+ * Owns generation metadata, preferences and the library save workflow.
  *
  * Usage: extend this in each exercise component and use @Directive
  * (Angular requires the decorator for DI in base classes).
@@ -56,29 +51,14 @@ export abstract class BaseExerciseComponent {
   protected readonly router = inject(Router);
   protected readonly dialog = inject(MatDialog);
   protected readonly snackBar = inject(MatSnackBar);
-  protected readonly clipboardService = inject(ClipboardService);
   protected readonly libraryService = inject(LibraryService);
   protected readonly languageService = inject(LanguageService);
   protected readonly settingsService = inject(SettingsService);
-  protected readonly scrollService = inject(ScrollService);
 
-  // --- Shared state ---
-  readonly _generatedPrompt = signal<string>('');
-  readonly generatedPrompt = computed(() => this._generatedPrompt());
-
-  readonly _isEditMode = signal(false);
-  readonly isEditMode = computed(() => this._isEditMode());
-
-  readonly _editedPrompt = signal<string | null>(null);
-  readonly editedPrompt = computed(() => this._editedPrompt());
-  readonly displayedPrompt = computed(
-    () => this.editedPrompt() || this.generatedPrompt()
-  );
-
-  readonly _isSavedToLibrary = signal(false);
-  readonly isSavedToLibrary = computed(() => this._isSavedToLibrary());
-
-  editablePrompt = '';
+  readonly result = signal<{ text: string; lang: string } | null>(null);
+  readonly generatedPrompt = computed(() => this.result()?.text ?? '');
+  readonly savedText = signal<string | null>(null);
+  readonly saving = signal(false);
 
   /**
    * Whether this editor shows the "Ausgabe als Datei" control. Editors whose
@@ -93,39 +73,6 @@ export abstract class BaseExerciseComponent {
 
   /** Library metadata captured when the displayed prompt was generated. */
   private saveData: SaveToLibraryData | null = null;
-
-  @ViewChild('promptContainer') promptContainer?: ElementRef;
-
-  // --- Constants ---
-  readonly languages: Language[] = [
-    'English',
-    'español',
-    'français',
-    'italiano',
-  ];
-
-  readonly cefrLevels: CEFRLevel[] = [
-    'A1', 'A1+', 'A2', 'A2+',
-    'B1', 'B1+', 'B2', 'B2+',
-    'C1', 'C1+', 'C2',
-  ];
-
-  constructor() {
-    // Scroll to prompt container when a new prompt is generated
-    effect((onCleanup) => {
-      if (this._generatedPrompt()) {
-        const timer = setTimeout(() => {
-          if (this.promptContainer?.nativeElement) {
-            this.scrollService.scrollToBottom(
-              this.promptContainer.nativeElement,
-              20
-            );
-          }
-        }, 100);
-        onCleanup(() => clearTimeout(timer));
-      }
-    });
-  }
 
   /**
    * Editor state passed along when a saved prompt is opened from the library
@@ -188,16 +135,6 @@ export abstract class BaseExerciseComponent {
     return this.languageService.displayLanguage(lang);
   }
 
-  // --- Clipboard ---
-  async copyToClipboard(text: string): Promise<void> {
-    const success = await this.clipboardService.copy(text);
-    this.snackBar.open(
-      success ? 'In die Zwischenablage kopiert' : 'Fehler beim Kopieren',
-      'OK',
-      { duration: 2000 }
-    );
-  }
-
   /**
    * Commit a freshly generated prompt: discards any previous edit and
    * re-enables saving, so regeneration never shows stale edited text.
@@ -225,110 +162,41 @@ export abstract class BaseExerciseComponent {
           }
         : saveData.editorConfig;
     this.saveData = { ...saveData, editorConfig };
-    this._generatedPrompt.set(
-      appendOutputFormat(
-        prompt,
-        saveData.targetLanguage,
-        this.effectiveOutputFormat()
-      )
-    );
-    this._editedPrompt.set(null);
-    this.editablePrompt = '';
-    this._isEditMode.set(false);
-    this._isSavedToLibrary.set(false);
-  }
-
-  /**
-   * The prompt text as the user currently sees it — including uncommitted
-   * textarea changes while edit mode is active.
-   */
-  currentPromptText(): string {
-    return this.isEditMode() ? this.editablePrompt : this.displayedPrompt();
-  }
-
-  // --- Edit mode ---
-  toggleEditMode(): void {
-    const currentEditMode = this._isEditMode();
-    this._isEditMode.set(!currentEditMode);
-
-    if (!currentEditMode) {
-      this.editablePrompt = this._editedPrompt() || this._generatedPrompt();
-    } else {
-      this._editedPrompt.set(this.editablePrompt);
-      this._isSavedToLibrary.set(false);
-    }
-  }
-
-  // --- Save to library ---
-  saveToLibrary(): void {
-    const data = this.saveData;
-    if (!data) return;
-    this.libraryService
-      .getCollections()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((collections) => this.openSaveDialogWith(data, collections));
-  }
-
-  private openSaveDialogWith(
-    data: SaveToLibraryData,
-    collections: string[]
-  ): void {
-    const dialogRef = this.dialog.open(SaveToLibraryDialogComponent, {
-      width: '600px',
-      data: {
-        ...data,
-        // The dialog edits its tag list in place — hand it a copy so a
-        // cancelled dialog leaves the captured metadata untouched.
-        tags: [...data.tags],
-        content: this.currentPromptText(),
-        collections,
-      },
+    this.result.set({
+      text: appendOutputFormat(prompt, saveData.targetLanguage, this.effectiveOutputFormat()),
+      lang: this.getLanguageCode(saveData.targetLanguage),
     });
+    this.savedText.set(null);
+  }
 
-    dialogRef
-      .afterClosed()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result) => {
-          if (result) {
-            const prompt: Omit<
-              LibraryPrompt,
-              'id' | 'createdAt' | 'updatedAt' | 'lastUsed'
-            > = {
-              category: data.category,
-              targetLanguage: data.targetLanguage,
-              cefr: data.cefr,
-              content: this.currentPromptText(),
-              name: result.name,
-              description: result.description,
-              tags: result.tags || [],
-              collection: result.collection,
-              editorConfig: data.editorConfig,
-            };
-
-            this.libraryService
-              .addPrompt(prompt)
-              .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe({
-                next: () => {
-                  this._isSavedToLibrary.set(true);
-                  this.snackBar.open(
-                    'Prompt in Bibliothek gespeichert',
-                    'Schließen',
-                    { duration: 3000 }
-                  );
-                },
-                error: (error: unknown) => {
-                  console.error('Error saving prompt:', error);
-                  this.snackBar.open(
-                    'Fehler beim Speichern des Prompts',
-                    'Schließen',
-                    { duration: 3000 }
-                  );
-                },
-              });
-          }
-        },
-      });
+  saveToLibrary(content = this.generatedPrompt()): void {
+    const data = this.saveData;
+    if (!data || this.saving() || !content.trim()) return;
+    this.saving.set(true);
+    this.libraryService.getCollections().pipe(
+      switchMap(collections => this.dialog.open(SaveToLibraryDialogComponent, {
+        width: '600px',
+        maxWidth: '94vw',
+        data: { ...data, tags: [...data.tags], content, collections },
+      }).afterClosed()),
+      switchMap(result => result ? this.libraryService.addPrompt({
+        ...data,
+        content,
+        name: result.name,
+        description: result.description,
+        tags: result.tags ?? [],
+        collection: result.collection,
+      }) : EMPTY),
+      finalize(() => this.saving.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: () => {
+        if (this.saveData === data) this.savedText.set(content);
+        this.snackBar.open('Prompt in Bibliothek gespeichert', 'Schließen', { duration: 3000 });
+      },
+      error: () => this.snackBar.open('Fehler beim Speichern des Prompts', 'Schließen', {
+        duration: 3000,
+      }),
+    });
   }
 }

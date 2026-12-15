@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { environment } from '../../../environments/environment';
+import { CURRENT_VERSION } from '../../services/version.service';
 
 @Component({
   selector: 'app-about',
@@ -20,8 +20,7 @@ import { environment } from '../../../environments/environment';
 export class AboutComponent {
   private readonly router = inject(Router);
 
-  currentVersion = environment.version;
-  currentDate = new Date();
+  readonly version = CURRENT_VERSION;
 
   navigateToDashboard(): void {
     this.router.navigate(['/dashboard']);

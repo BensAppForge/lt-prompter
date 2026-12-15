@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { LibraryService } from './library.service';
 import { LibraryPrompt } from '../models/library.model';
 
 describe('LibraryService', () => {
   let service: LibraryService;
+  let db: jasmine.SpyObj<NgxIndexedDBService>;
 
   const prompt = (overrides: Partial<LibraryPrompt>): LibraryPrompt => ({
     id: '1',
@@ -20,10 +22,29 @@ describe('LibraryService', () => {
   });
 
   beforeEach(() => {
+    db = jasmine.createSpyObj('NgxIndexedDBService', ['add', 'getByKey', 'update']);
     TestBed.configureTestingModule({
-      providers: [{ provide: NgxIndexedDBService, useValue: {} }],
+      providers: [{ provide: NgxIndexedDBService, useValue: db }],
     });
     service = TestBed.inject(LibraryService);
+  });
+
+  it('preserves the numeric key from the inserted row', async () => {
+    const row = { ...prompt({}), id: 8 };
+    db.add.and.returnValue(of(row));
+    const saved = await firstValueFrom(service.addPrompt({
+      name: row.name, category: row.category, targetLanguage: row.targetLanguage,
+      cefr: row.cefr, content: row.content,
+    }));
+    expect(saved).toEqual(row);
+  });
+
+  it('still returns a readable prompt when updating its timestamp fails', async () => {
+    const row = prompt({ id: 7 });
+    db.getByKey.and.returnValue(of(row));
+    db.update.and.returnValue(throwError(() => new Error('Storage unavailable')));
+    expect(await firstValueFrom(service.getPrompt(row.id))).toEqual(row);
+    expect(db.getByKey.calls.count()).toBe(1);
   });
 
   it('filters by category, language, level and collection', () => {

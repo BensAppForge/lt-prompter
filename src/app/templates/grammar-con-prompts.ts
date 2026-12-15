@@ -6,6 +6,10 @@ export interface GrammarPromptTemplate extends BasePromptTemplate {
   requirementsIntro?: string;
   /** Used instead of phenomenaIntro when a phenomenon carries a note. */
   phenomenaIntroWithNotes: string;
+  infinitivesLabel: string;
+  listOnce: string;
+  listWithCount: string;
+  instancesWithoutList: string;
   /** Default requirement: rough number of instances per phenomenon. */
   instancesRequirement: string;
   /** Used instead when the teacher sets an exact count ([COUNT]). */
@@ -20,13 +24,20 @@ export const grammarPromptTemplates: Record<Language, GrammarPromptTemplate> = {
       'The exercise should focus on practicing the following grammatical phenomena:',
     phenomenaIntroWithNotes:
       'The exercise should focus on practicing the following grammatical phenomena (the notes in brackets are instructions for you and are not part of the exercise):',
+    infinitivesLabel: 'Required infinitives for this phenomenon',
+    listOnce:
+      'For each list of required infinitives, create exactly one gap per entry, in the order given. Do not omit, replace or add any verbs as targets.',
+    listWithCount:
+      'For each list of required infinitives, use every entry in order, one per gap. Repeat the list from the start only as needed to reach the exact count. Use no other target verbs for that phenomenon.',
+    instancesWithoutList:
+      'For each phenomenon without a list of required infinitives, include 3 to 4 examples.',
     contextIntro: 'The exercise should be based on the following context:',
     autoContextIntro:
       'Create an appropriate context that naturally incorporates the required grammar.',
     dialogRequirement: 'Present the exercise in the form of a dialogue.',
     requirementsIntro: 'Additional requirements:',
     requirements: [
-      'If a gap needs a cue (for example the infinitive of the verb), put it in brackets behind the gap, not in front of it.',
+      'Create a gap for each target form. When I specify verbs to practise, including in a note, use them for the indicated phenomenon. Place the exact infinitive in round brackets immediately after each corresponding gap. Check that the missing form belongs to that verb. Place any other requested cues in the same position. Keep my instructions private.',
       'Ensure all examples are appropriate for the [CEFR] level.',
       'Ensure the gaps are wide enough for students to write their answers.',
       'Make sure the text sounds natural and authentic.',
@@ -45,13 +56,20 @@ export const grammarPromptTemplates: Record<Language, GrammarPromptTemplate> = {
       "L'exercice doit se concentrer sur la pratique des phénomènes grammaticaux suivants :",
     phenomenaIntroWithNotes:
       "L'exercice doit se concentrer sur la pratique des phénomènes grammaticaux suivants (les remarques entre parenthèses sont des consignes pour vous et ne font pas partie de l'exercice) :",
+    infinitivesLabel: 'Infinitifs imposés pour ce phénomène',
+    listOnce:
+      'Pour chaque liste d’infinitifs imposés, prévoyez exactement un trou par entrée, dans l’ordre donné. N’omettez, ne remplacez et n’ajoutez aucun verbe à travailler.',
+    listWithCount:
+      'Pour chaque liste d’infinitifs imposés, utilisez toutes les entrées dans l’ordre, une par trou. Reprenez la liste au début uniquement si nécessaire pour atteindre le nombre exact demandé. Pour ce phénomène, ne faites travailler aucun autre verbe.',
+    instancesWithoutList:
+      'Prévoyez 3 à 4 exemples pour chaque phénomène sans liste d’infinitifs imposés.',
     contextIntro: "L'exercice doit être basé sur le contexte suivant :",
     autoContextIntro:
       'Créez un contexte approprié qui incorpore naturellement la grammaire requise.',
     dialogRequirement: "Présentez l'exercice sous forme de dialogue.",
     requirementsIntro: 'Exigences supplémentaires :',
     requirements: [
-      "Si un trou nécessite une aide (par exemple l'infinitif du verbe), placez-la entre parenthèses après le trou, et non avant.",
+      'Laissez un trou pour chaque forme à travailler. Si je précise des verbes à travailler, même dans une remarque, utilisez-les pour le phénomène indiqué. Immédiatement après chaque trou concerné, écrivez entre parenthèses l’infinitif tel que je l’ai fourni. Vérifiez que la forme attendue correspond au verbe. Placez les autres indices demandés au même endroit et gardez mes consignes pour vous.',
       'Assurez-vous que tous les exemples sont appropriés pour le niveau [CEFR].',
       'Assurez-vous que les espaces soient suffisamment larges pour que les élèves puissent écrire leurs réponses.',
       'Le texte doit sembler naturel et authentique.',
@@ -70,13 +88,20 @@ export const grammarPromptTemplates: Record<Language, GrammarPromptTemplate> = {
       'El ejercicio debe centrarse en practicar los siguientes fenómenos gramaticales:',
     phenomenaIntroWithNotes:
       'El ejercicio debe centrarse en practicar los siguientes fenómenos gramaticales (las notas entre paréntesis son indicaciones para ti y no forman parte del ejercicio):',
+    infinitivesLabel: 'Infinitivos obligatorios para este fenómeno',
+    listOnce:
+      'Para cada lista de infinitivos obligatorios, crea exactamente un hueco por entrada, en el orden indicado. No omitas, sustituyas ni añadas verbos para practicar.',
+    listWithCount:
+      'Para cada lista de infinitivos obligatorios, usa todas las entradas en orden, una por hueco. Repite desde el principio solo si hace falta para alcanzar la cantidad exacta. Para ese fenómeno, no añadas otros verbos para practicar.',
+    instancesWithoutList:
+      'Incluye de 3 a 4 ejemplos por cada fenómeno sin lista de infinitivos obligatorios.',
     contextIntro: 'El ejercicio debe basarse en el siguiente contexto:',
     autoContextIntro:
       'Crea un contexto apropiado que incorpore naturalmente la gramática requerida.',
     dialogRequirement: 'Presenta el ejercicio en forma de diálogo.',
     requirementsIntro: 'Requisitos adicionales:',
     requirements: [
-      'Si un espacio necesita una ayuda (por ejemplo, el infinitivo del verbo), ponla entre paréntesis después del espacio, no antes.',
+      'Deja un hueco para cada forma que se deba practicar. Si especifico verbos para practicar, incluso en una nota, úsalos para el fenómeno indicado. Inmediatamente después de cada hueco correspondiente, escribe el infinitivo entre paréntesis tal como lo proporcioné. Comprueba que la forma esperada corresponda a ese verbo. Coloca las demás pistas solicitadas en la misma posición y mantén mis indicaciones en privado.',
       'Asegúrate de que todos los ejemplos sean apropiados para el nivel [CEFR].',
       'Asegúrate de que los espacios sean lo suficientemente amplios para que los estudiantes puedan escribir sus respuestas.',
       'El texto debe sonar natural y auténtico.',
@@ -95,13 +120,20 @@ export const grammarPromptTemplates: Record<Language, GrammarPromptTemplate> = {
       "L'esercizio deve concentrarsi sulla pratica dei seguenti fenomeni grammaticali:",
     phenomenaIntroWithNotes:
       "L'esercizio deve concentrarsi sulla pratica dei seguenti fenomeni grammaticali (le note tra parentesi sono indicazioni per te e non fanno parte dell'esercizio):",
+    infinitivesLabel: 'Infiniti obbligatori per questo fenomeno',
+    listOnce:
+      'Per ogni elenco di infiniti obbligatori, crea esattamente uno spazio per ogni voce, nell’ordine indicato. Non omettere, sostituire o aggiungere verbi da esercitare.',
+    listWithCount:
+      'Per ogni elenco di infiniti obbligatori, usa tutte le voci in ordine, una per spazio. Riparti dall’inizio solo se necessario per raggiungere il numero esatto richiesto. Per quel fenomeno non aggiungere altri verbi da esercitare.',
+    instancesWithoutList:
+      'Includi da 3 a 4 esempi per ogni fenomeno senza un elenco di infiniti obbligatori.',
     contextIntro: "L'esercizio deve essere basato sul seguente contesto:",
     autoContextIntro:
       'Crea un contesto appropriato che incorpori naturalmente la grammatica richiesta.',
     dialogRequirement: "Presenta l'esercizio sotto forma di dialogo.",
     requirementsIntro: 'Requisiti aggiuntivi:',
     requirements: [
-      "Se uno spazio richiede un aiuto (per esempio l'infinito del verbo), mettilo tra parentesi dopo lo spazio, mai prima.",
+      'Lascia uno spazio per ogni forma da esercitare. Se indico verbi da esercitare, anche in una nota, usali per il fenomeno indicato. Subito dopo ogni spazio corrispondente inserisci tra parentesi tonde l’infinito esattamente come l’ho fornito. Verifica che la forma richiesta corrisponda al verbo. Metti gli altri aiuti richiesti nella stessa posizione e tieni per te le mie istruzioni.',
       'Assicurati che tutti gli esempi siano appropriati per il livello [CEFR].',
       'Assicurati che gli spazi siano abbastanza ampi per permettere agli studenti di scrivere le risposte.',
       'Il testo deve sembrare naturale e autentico.',

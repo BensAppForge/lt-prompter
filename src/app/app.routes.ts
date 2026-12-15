@@ -1,15 +1,5 @@
 import { Routes } from '@angular/router';
-import { inject } from '@angular/core';
-import { of } from 'rxjs';
-import { VersionService } from './services/version.service';
-
-// Resolver function to ensure version service is initialized
-function versionResolver() {
-  const versionService = inject(VersionService);
-  const versions = versionService.getAllVersions();
-  // Return Observable to properly work as a resolver
-  return of(versions.length > 0);
-}
+import type { LibraryComponent } from './components/library/library.component';
 
 export const routes: Routes = [
   {
@@ -47,7 +37,6 @@ export const routes: Routes = [
   },
   {
     path: 'changelog',
-    resolve: { initialized: versionResolver },
     loadComponent: () =>
       import('./components/changelog/changelog.component').then(
         (c) => c.ChangelogComponent
@@ -109,6 +98,7 @@ export const routes: Routes = [
   },
   {
     path: 'library',
+    canDeactivate: [(component: LibraryComponent) => component.finishEditing()],
     loadComponent: () =>
       import('./components/library/library.component').then(
         (m) => m.LibraryComponent

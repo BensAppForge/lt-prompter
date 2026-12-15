@@ -1,5 +1,13 @@
 import { Language, CEFRLevel } from './preferences.model';
 
+export const READING_GOALS = [
+  { value: 'mixed', label: 'Verschiedene Leseziele' },
+  { value: 'global', label: 'Globales Lesen' },
+  { value: 'selective', label: 'Selektives Lesen' },
+  { value: 'detailed', label: 'Detailliertes Lesen' },
+] as const;
+export type ReadingGoal = (typeof READING_GOALS)[number]['value'];
+
 export type ComprehensionExerciseType =
   | 'true-false'
   | 'multiple-choice'
@@ -30,6 +38,7 @@ export interface ComprehensionPromptConfig {
   targetLanguage: Language;
   cefr: CEFRLevel;
   exercises: ComprehensionExerciseType[];
+  goal?: ReadingGoal;
   sourceType: ComprehensionSourceType;
   situationalContext?: string;
   isDialog?: boolean;

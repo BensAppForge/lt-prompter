@@ -19,16 +19,18 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { Language } from '../../models/preferences.model';
 import {
   ComprehensionExerciseType,
   ComprehensionSourceType,
   COMPREHENSION_EXERCISE_TYPES,
+  READING_GOALS,
+  ReadingGoal,
   SOURCE_TYPES,
   ComprehensionPromptConfig,
 } from '../../models/comprehension.model';
+import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { PromptResultComponent } from '../shared/prompt-result.component';
 import { PromptTemplateService } from '../../services/prompt-template.service';
 import {
   BaseExerciseComponent,
@@ -40,6 +42,8 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
   selector: 'app-comprehension',
   standalone: true,
   imports: [
+    LanguageFieldsComponent,
+    PromptResultComponent,
     MatCardModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -49,13 +53,11 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
     MatSliderModule,
     MatSlideToggleModule,
     ReactiveFormsModule,
-    FormsModule,
     OutputFormatFieldComponent,
     MatDialogModule,
     MatSnackBarModule,
   ],
   templateUrl: './comprehension.component.html',
-  styleUrls: ['./comprehension.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ComprehensionComponent extends BaseExerciseComponent {
@@ -65,6 +67,7 @@ export class ComprehensionComponent extends BaseExerciseComponent {
   form: FormGroup;
 
   readonly exerciseTypes = COMPREHENSION_EXERCISE_TYPES;
+  readonly goals = READING_GOALS;
   readonly sourceTypes = SOURCE_TYPES;
 
   // German translations for exercise types
@@ -94,6 +97,7 @@ export class ComprehensionComponent extends BaseExerciseComponent {
     this.form = this.fb.group({
       targetLanguage: ['', Validators.required],
       cefr: ['', Validators.required],
+      goal: this.fb.control<ReadingGoal>('mixed'),
       exercises: [[], [Validators.required, Validators.minLength(2)]],
       sourceType: ['', Validators.required],
       situationalContext: [''],
@@ -116,7 +120,12 @@ export class ComprehensionComponent extends BaseExerciseComponent {
   }
 
   private applyEditorState(state: Record<string, unknown>): void {
-    this.form.patchValue((state['form'] ?? {}) as Record<string, unknown>);
+    const form = (state['form'] ?? {}) as Record<string, unknown>;
+    const exercises = Array.isArray(form['exercises'])
+      ? form['exercises'].filter(type => this.exerciseTypes.includes(type))
+      : [];
+    const goal = this.goals.find(g => g.value === form['goal'])?.value ?? 'mixed';
+    this.form.patchValue({ ...form, goal, exercises: [...new Set(exercises)] });
     this.specifyCounts.set(!!state['specifyCounts']);
     this.itemCounts.set(
       (state['itemCounts'] as Partial<
@@ -170,6 +179,7 @@ export class ComprehensionComponent extends BaseExerciseComponent {
     event: { checked: boolean },
     type: ComprehensionExerciseType
   ): void {
+    this.form.get('exercises')?.markAsDirty();
     const exercises =
       (this.form.get('exercises')?.value as ComprehensionExerciseType[]) || [];
 
@@ -191,6 +201,7 @@ export class ComprehensionComponent extends BaseExerciseComponent {
         targetLanguage: formValue.targetLanguage!,
         cefr: formValue.cefr!,
         exercises: formValue.exercises!,
+        goal: formValue.goal,
         sourceType: formValue.sourceType!,
         situationalContext: formValue.situationalContext,
         isDialog: formValue.situationalContextIsDialog,

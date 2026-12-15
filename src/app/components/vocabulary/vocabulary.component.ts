@@ -12,7 +12,6 @@ import {
   Validators,
   NonNullableFormBuilder,
 } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
@@ -20,15 +19,12 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialogModule } from '@angular/material/dialog';
-import { RouterModule } from '@angular/router';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { MatChipInputEvent } from '@angular/material/chips';
 import { Language, CEFRLevel } from '../../models/preferences.model';
 import {
   VocabularyPromptConfig,
@@ -38,8 +34,9 @@ import {
   VOCABULARY_EXERCISE_TYPES,
   VOCABULARY_SOURCE_TYPES,
 } from '../../models/vocabulary.model';
+import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { PromptResultComponent } from '../shared/prompt-result.component';
 import { PromptTemplateService } from '../../services/prompt-template.service';
-import { AutoAnimateDirective } from '../../shared/directives/auto-animate.directive';
 import {
   BaseExerciseComponent,
   SaveToLibraryData,
@@ -50,13 +47,13 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
   selector: 'app-vocabulary',
   standalone: true,
   imports: [
+    LanguageFieldsComponent,
+    PromptResultComponent,
     ReactiveFormsModule,
-    FormsModule,
     OutputFormatFieldComponent,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
     MatSliderModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -66,8 +63,6 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
     MatCheckboxModule,
     MatSnackBarModule,
     MatDialogModule,
-    RouterModule,
-    AutoAnimateDirective,
   ],
   templateUrl: './vocabulary.component.html',
   styleUrls: ['./vocabulary.component.scss'],
@@ -77,10 +72,8 @@ export class VocabularyComponent extends BaseExerciseComponent {
   private readonly promptTemplateService = inject(PromptTemplateService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  readonly copySuccess = signal(false);
-  readonly copyError = signal(false);
-
   readonly separatorKeysCodes = [ENTER, COMMA] as const;
+  readonly pendingWord = this.fb.control('');
 
   readonly form = this.fb.group({
     targetLanguage: this.fb.control<Language | null>(null, Validators.required),
@@ -216,15 +209,11 @@ export class VocabularyComponent extends BaseExerciseComponent {
   }
 
   canSubmit(): boolean {
-    if (this.inputMode() === 'manual') {
-      return this.form.valid;
-    }
-    return (
-      this.form.get('targetLanguage')!.valid &&
-      this.form.get('cefr')!.valid &&
-      this.form.get('exerciseTypes')!.valid &&
-      this.sourceType() !== null
-    );
+    const { targetLanguage, cefr, exerciseTypes } = this.form.controls;
+    if (!targetLanguage.valid || !cefr.valid || !exerciseTypes.valid) return false;
+    return this.inputMode() === 'manual'
+      ? this.words.valid || !!this.pendingWord.value.trim()
+      : this.sourceType() !== null;
   }
 
   get selectedExerciseTypes(): VocabularyExerciseType[] {
@@ -271,6 +260,7 @@ export class VocabularyComponent extends BaseExerciseComponent {
   }
 
   onExerciseTypeChange(event: { checked: boolean }, type: VocabularyExerciseType): void {
+    this.form.controls.exerciseTypes.markAsDirty();
     const currentTypes = this.selectedExerciseTypes;
     if (event.checked && !currentTypes.includes(type)) {
       this.form.patchValue({
@@ -290,12 +280,12 @@ export class VocabularyComponent extends BaseExerciseComponent {
     return this.form.get('words') as FormArray<FormControl<string>>;
   }
 
-  addWordFromInput(event: MatChipInputEvent): void {
-    const value = (event.value || '').trim();
+  addWordFromInput(): void {
+    const value = this.pendingWord.value.trim();
     if (value) {
       this.words.push(this.fb.control(value));
     }
-    event.chipInput!.clear();
+    this.pendingWord.reset();
   }
 
   /** Pasted word lists (comma-, semicolon-, tab- or newline-separated, e.g.
@@ -306,12 +296,17 @@ export class VocabularyComponent extends BaseExerciseComponent {
       return; // single word: keep default paste behaviour
     }
     event.preventDefault();
-    text
+    // Pasting a list should not erase a partially populated input. Replace
+    // selected text, keeping any other entries on either side of the paste.
+    const input = event.target as HTMLInputElement;
+    const before = input.value.slice(0, input.selectionStart ?? input.value.length);
+    const after = input.value.slice(input.selectionEnd ?? input.value.length);
+    [before, text, after].join('\n')
       .split(/[,;\t\n]+/)
       .map((word) => word.trim())
       .filter(Boolean)
       .forEach((word) => this.words.push(this.fb.control(word)));
-    (event.target as HTMLInputElement).value = '';
+    this.pendingWord.reset();
   }
 
   removeWord(index: number): void {
@@ -336,8 +331,9 @@ export class VocabularyComponent extends BaseExerciseComponent {
   onSubmit(): void {
     if (!this.canSubmit()) return;
 
-    const formValue = this.form.getRawValue();
     const mode = this.inputMode();
+    if (mode === 'manual') this.addWordFromInput();
+    const formValue = this.form.getRawValue();
 
     const config: VocabularyPromptConfig = {
       targetLanguage: formValue.targetLanguage!,
@@ -367,20 +363,6 @@ export class VocabularyComponent extends BaseExerciseComponent {
     );
   }
 
-  private copyFeedbackTimer?: ReturnType<typeof setTimeout>;
-
-  override async copyToClipboard(text: string): Promise<void> {
-    clearTimeout(this.copyFeedbackTimer);
-    const success = await this.clipboardService.copy(text);
-    if (success) {
-      this.copySuccess.set(true);
-      this.copyFeedbackTimer = setTimeout(() => this.copySuccess.set(false), 2000);
-    } else {
-      this.copyError.set(true);
-      this.copyFeedbackTimer = setTimeout(() => this.copyError.set(false), 2000);
-    }
-  }
-
   private buildSaveData(): SaveToLibraryData {
     const formValue = this.form.getRawValue();
     const mode = this.inputMode();
@@ -392,13 +374,10 @@ export class VocabularyComponent extends BaseExerciseComponent {
       ? formValue.words
       : [this.sourceType() ?? 'file'];
 
-    const description = mode === 'manual'
-      ? `Vokabelübung für ${formValue.targetLanguage} (${formValue.cefr}) mit ${
-          formValue.exerciseTypes?.length || 1
-        } Übungstyp(en) und den Wörtern: ${formValue.words.join(', ')}`
-      : `Vokabelübung für ${formValue.targetLanguage} (${formValue.cefr}) mit ${
-          formValue.exerciseTypes?.length || 1
-        } Übungstyp(en) – Quelle: ${sourceLabel}`;
+    const types = formValue.exerciseTypes.map(value =>
+      this.exerciseTypes.find(type => type.value === value)?.label
+    ).join(', ');
+    const description = `${this.displayLanguage(formValue.targetLanguage!)} (${formValue.cefr}) · ${types} · ${sourceLabel}`;
 
     return {
       category: 'vocabulary',

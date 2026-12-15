@@ -5,46 +5,37 @@
     </button>
   </div>
 
-  <mat-card class="comprehension-container">
+  <mat-card class="editor-card comprehension-container">
     <mat-card-header>
-      <mat-card-title>Textverständnisübung erstellen</mat-card-title>
-      <mat-card-subtitle>Erstellen Sie eine Textverständnisübung mit verschiedenen Übungstypen</mat-card-subtitle>
+      <mat-card-title role="heading" aria-level="1">Textverständnis</mat-card-title>
+      <mat-card-subtitle>Kombinieren Sie verschiedene Aufgaben zu einem Text.</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Zielsprache</mat-label>
-            <mat-select formControlName="targetLanguage" required>
-              @for (lang of languages; track lang) {
-                <mat-option [value]="lang">
-                  {{ displayLanguage(lang) }}
-                </mat-option>
-              }
-            </mat-select>
-            @if (form.get('targetLanguage')?.hasError('required')) {
-              <mat-error>Bitte wählen Sie eine Zielsprache aus</mat-error>
-            }
-          </mat-form-field>
+        <app-language-fields />
 
-          <mat-form-field appearance="outline">
-            <mat-label>CEFR-Niveau</mat-label>
-            <mat-select formControlName="cefr" required>
-              @for (level of cefrLevels; track level) {
-                <mat-option [value]="level">
-                  {{ level }}
-                </mat-option>
+        <div class="form-row">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline">
+            <mat-label>Lesefokus (optional)</mat-label>
+            <mat-select formControlName="goal">
+              @for (goal of goals; track goal.value) {
+                <mat-option [value]="goal.value">{{ goal.label }}</mat-option>
               }
             </mat-select>
-            @if (form.get('cefr')?.hasError('required')) {
-              <mat-error>Bitte wählen Sie ein CEFR-Niveau aus</mat-error>
-            }
+            <mat-hint>
+              @switch (form.controls['goal'].value) {
+                @case ('global') { Thema, Kernaussagen und Absicht des Textes erfassen. }
+                @case ('selective') { Bestimmte Informationen im Text gezielt finden. }
+                @case ('detailed') { Einzelheiten verstehen und Zusammenhänge erschließen. }
+                @default { Die KI kombiniert passende Leseziele für den Text und die Übungstypen. }
+              }
+            </mat-hint>
           </mat-form-field>
         </div>
 
         <div class="exercise-types-container">
-          <h3>Übungstypen (mindestens 2 auswählen)</h3>
+          <h2>Übungstypen <small>Mindestens zwei auswählen</small></h2>
           <div class="exercise-types-grid">
             @for (type of exerciseTypes; track type) {
               <mat-checkbox
@@ -53,7 +44,7 @@
               </mat-checkbox>
             }
           </div>
-          @if (form.get('exercises')?.hasError('required') || form.get('exercises')?.hasError('minlength')) {
+          @if (form.get('exercises')?.dirty && form.get('exercises')?.invalid) {
             <mat-error class="exercise-type-error">
               Bitte wählen Sie mindestens 2 Übungstypen aus
             </mat-error>
@@ -73,7 +64,7 @@
                 <div class="count-row">
                   <span class="count-label">{{ getExerciseTypeTranslation(type) }}</span>
                   <mat-slider min="2" max="10" step="1" discrete class="count-slider">
-                    <input matSliderThumb [value]="getCount(type)"
+                    <input matSliderThumb [attr.aria-label]="getExerciseTypeTranslation(type)" [value]="getCount(type)"
                       (valueChange)="onCountChange(type, $event)" />
                   </mat-slider>
                   <span class="count-value">{{ getCount(type) }}</span>
@@ -89,7 +80,7 @@
         }
 
         <div class="form-row">
-          <mat-form-field appearance="outline">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline">
             <mat-label>Quellentyp</mat-label>
             <mat-select formControlName="sourceType" required>
               @for (type of sourceTypes; track type) {
@@ -108,41 +99,14 @@
 
         <div class="button-container">
           <button mat-raised-button color="primary" type="submit" [disabled]="!form.valid">
-            Prompt generieren
+            <mat-icon>auto_awesome</mat-icon>Prompt generieren
           </button>
         </div>
       </form>
 
-      @if (generatedPrompt()) {
-        <div class="prompt-controls">
-          <button mat-button (click)="toggleEditMode()" class="edit-button" [class.active]="isEditMode()"
-            [attr.aria-label]="isEditMode() ? 'Bearbeitungsmodus deaktivieren' : 'Bearbeitungsmodus aktivieren'">
-            <mat-icon>{{ isEditMode() ? 'visibility' : 'edit' }}</mat-icon>
-            <span class="button-text">{{ isEditMode() ? 'Anzeigen' : 'Bearbeiten' }}</span>
-          </button>
-          <button mat-button (click)="copyToClipboard(currentPromptText())" class="copy-button"
-            aria-label="Prompt in die Zwischenablage kopieren">
-            <mat-icon>content_copy</mat-icon>
-            <span class="button-text">Kopieren</span>
-          </button>
-          <button mat-button (click)="saveToLibrary()" class="save-button"
-            [disabled]="isSavedToLibrary() && !isEditMode()" [attr.aria-label]="'In Bibliothek speichern'">
-            <mat-icon>library_add</mat-icon>
-            <span class="button-text">In Bibliothek speichern</span>
-          </button>
-        </div>
-
-        <div class="prompt-container" #promptContainer>
-          <div class="prompt-content">
-            @if (!isEditMode()) {
-              <pre>{{ displayedPrompt() }}</pre>
-            } @else {
-              <textarea class="prompt-editor" [(ngModel)]="editablePrompt" rows="10" [placeholder]="generatedPrompt()"
-                [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)" [attr.spellcheck]="true">
-              </textarea>
-            }
-          </div>
-        </div>
+      @if (result(); as output) {
+        <app-prompt-result [result]="output" [savedText]="savedText()" [saving]="saving()"
+          (save)="saveToLibrary($event)" />
       }
     </mat-card-content>
   </mat-card>

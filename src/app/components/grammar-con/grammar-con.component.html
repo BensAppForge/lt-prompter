@@ -5,85 +5,91 @@
     </button>
   </div>
 
-  <mat-card class="grammar-container">
+  <mat-card class="editor-card grammar-container">
     <mat-card-header>
-      <mat-card-title>Grammatikübung erstellen</mat-card-title>
-      <mat-card-subtitle>Erstellen Sie eine Grammatikübung mit spezifischen Phänomenen</mat-card-subtitle>
+      <mat-card-title role="heading" aria-level="1">Grammatikübung erstellen</mat-card-title>
+      <mat-card-subtitle>Legen Sie fest, welche Strukturen Ihre Klasse üben soll.</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Zielsprache</mat-label>
-            <mat-select formControlName="targetLanguage" required>
-              @for (lang of languages; track lang) {
-                <mat-option [value]="lang">{{ displayLanguage(lang) }}</mat-option>
-              }
-            </mat-select>
-            @if (form.get('targetLanguage')?.hasError('required')) {
-              <mat-error>Bitte wählen Sie eine Zielsprache aus</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>CEFR-Niveau</mat-label>
-            <mat-select formControlName="cefr" required>
-              @for (level of cefrLevels; track level) {
-                <mat-option [value]="level">{{ level }}</mat-option>
-              }
-            </mat-select>
-            @if (form.get('cefr')?.hasError('required')) {
-              <mat-error>Bitte wählen Sie ein CEFR-Niveau aus</mat-error>
-            }
-          </mat-form-field>
-        </div>
+        <app-language-fields />
 
         <div class="form-row phenomena-row">
           <div class="phenomena-inputs">
-            <mat-form-field appearance="outline" class="phenomenon-input">
+            <mat-form-field subscriptSizing="dynamic" appearance="outline" class="phenomenon-input">
               <mat-label>Grammatisches Phänomen</mat-label>
-              <input matInput #phenomenonInput placeholder="z.B. Präsens Perfekt"
+              <input matInput #phenomenonInput placeholder="z. B. passato prossimo"
+                [formControl]="draft.controls.description"
                 aria-label="Grammatisches Phänomen eingeben"
                 [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)" [attr.spellcheck]="true"
                 autocomplete="off"
-                (keydown.enter)="addPhenomenonFromInputs($event, phenomenonInput, hintInput)">
-              <mat-hint>Beschreiben Sie das grammatische Phänomen</mat-hint>
+                (keydown.enter)="addDraft($event)">
+              <mat-hint>Mit Enter hinzufügen, dann bei Bedarf Infinitive eintragen.</mat-hint>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="hint-input">
-              <mat-label>Hinweis (Optional)</mat-label>
-              <input matInput #hintInput placeholder="z.B. mit 'haben' oder 'sein'"
+            <mat-form-field subscriptSizing="dynamic" appearance="outline" class="hint-input">
+              <mat-label>Hinweis für die KI (optional)</mat-label>
+              <input matInput [formControl]="draft.controls.hint" placeholder="z. B. nur mit essere"
                 aria-label="Optionaler Hinweis zum grammatischen Phänomen"
-                (keydown.enter)="addPhenomenonFromInputs($event, phenomenonInput, hintInput)">
-              <mat-hint>Fügen Sie einen hilfreichen Hinweis hinzu</mat-hint>
+                (keydown.enter)="addDraft($event); phenomenonInput.focus()">
+              <mat-hint>Ihre Anweisung bleibt für die Klasse unsichtbar.</mat-hint>
             </mat-form-field>
 
             <button mat-raised-button type="button" color="primary" class="add-phenomenon-button"
-              [attr.aria-label]="'Phänomen ' + phenomenonInput.value + ' hinzufügen'"
-              (click)="addPhenomenon(phenomenonInput.value, hintInput.value); phenomenonInput.value = ''; hintInput.value = '';"
-              [disabled]="!phenomenonInput.value">
+              [attr.aria-label]="'Phänomen ' + draft.controls.description.value + ' hinzufügen'"
+              (click)="addDraft()"
+              [disabled]="!draft.controls.description.value.trim()">
               <mat-icon>add_circle</mat-icon>
               <span>Hinzufügen</span>
             </button>
           </div>
 
-          @if (form.get('phenomena')?.hasError('required') || form.get('phenomena')?.hasError('minlength')) {
-            <mat-error>Bitte fügen Sie mindestens ein grammatisches Phänomen hinzu</mat-error>
+          @if (!draft.controls.description.value.trim() && draft.controls.hint.value.trim()) {
+            <mat-error>Bitte geben Sie zu diesem Hinweis ein Phänomen ein.</mat-error>
+          } @else if (phenomena.dirty && !phenomena.length && !draft.controls.description.value.trim()) {
+            <mat-error>Bitte geben Sie mindestens ein grammatisches Phänomen ein.</mat-error>
           }
 
-          <ul class="phenomena-list" auto-animate role="list" aria-label="Liste der grammatischen Phänomene">
-            @for (phenomenon of phenomena.controls; track $index) {
+          <ul class="phenomena-list" role="list" aria-label="Liste der grammatischen Phänomene">
+            @for (phenomenon of phenomena.controls; track phenomenon) {
               <li class="phenomenon-item" role="listitem">
-                <span class="phenomenon-text">{{ phenomenon.get('description')?.value }}</span>
-                @if (phenomenon.get('hint')?.value) {
-                  <span class="phenomenon-hint">({{ phenomenon.get('hint')?.value }})</span>
-                }
-                <button mat-icon-button color="warn" type="button"
-                  [attr.aria-label]="'Phänomen ' + phenomenon.get('description')?.value + ' entfernen'"
-                  (click)="removePhenomenon($index)">
-                  <mat-icon>remove_circle</mat-icon>
-                </button>
+                @let name = phenomenon.controls.description.value;
+                <div class="phenomenon-header">
+                  <span class="phenomenon-text">{{ name }}</span>
+                  @if (phenomenon.controls.hint.value) {
+                    <span class="phenomenon-hint">({{ phenomenon.controls.hint.value }})</span>
+                  }
+                  <button mat-icon-button color="warn" type="button"
+                    [attr.aria-label]="'Phänomen ' + name + ' entfernen'"
+                    (click)="removePhenomenon($index)">
+                    <mat-icon>remove_circle</mat-icon>
+                  </button>
+                </div>
+                @let count = parseInfinitives(phenomenon.controls.infinitives.value).length;
+                @let gaps = specifyInstances() ? instancesPerPhenomenon() : count;
+                <mat-form-field subscriptSizing="dynamic" appearance="outline">
+                  <mat-label>Infinitive (optional)</mat-label>
+                  <textarea matInput rows="1" cdkTextareaAutosize cdkAutosizeMaxRows="5"
+                    [formControl]="phenomenon.controls.infinitives"
+                    [attr.aria-label]="'Infinitive für ' + name"
+                    [attr.lang]="getLanguageCode(form.controls.targetLanguage.value)"
+                    placeholder="z. B. andare, fare, alzarsi"></textarea>
+                  <mat-hint>
+                    @if (count > gaps) {
+                      <span role="alert" class="count-error">{{ count }} Infinitive für {{ instancesPerPhenomenon() }} Beispiele.
+                        Erhöhen Sie die Anzahl oder schalten Sie die Vorgabe aus.</span>
+                    } @else if (count) {
+                      {{ gaps }} {{ gaps === 1 ? 'Lücke' : 'Lücken' }}
+                      mit dem jeweiligen Infinitiv in Klammern dahinter.
+                      @if (count < gaps) {
+                        Die Liste wird der Reihe nach wiederholt.
+                      }
+                    } @else {
+                      Mit Komma oder Zeilenumbruch trennen. Jeder Infinitiv steht in Klammern hinter seiner Lücke.
+                    }
+                  </mat-hint>
+                </mat-form-field>
               </li>
             }
           </ul>
@@ -98,7 +104,7 @@
                 <div class="count-row">
                   <span class="count-label">Beispiele pro Phänomen</span>
                   <mat-slider min="2" max="10" step="1" discrete class="count-slider">
-                    <input matSliderThumb [value]="instancesPerPhenomenon()"
+                    <input matSliderThumb aria-label="Beispiele pro Phänomen" [value]="instancesPerPhenomenon()"
                       (valueChange)="instancesPerPhenomenon.set($event)" />
                   </mat-slider>
                   <span class="count-value">{{ instancesPerPhenomenon() }}</span>
@@ -112,9 +118,27 @@
           }
         </div>
 
+        <div class="form-row">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline">
+            <mat-label>Lernziel (optional)</mat-label>
+            <mat-select formControlName="goal">
+              @for (goal of goals; track goal.value) {
+                <mat-option [value]="goal.value">{{ goal.label }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>
+              @switch (form.controls['goal'].value) {
+                @case ('formation') { Die benötigte Form ist klar. Die Lernenden bilden sie selbst. }
+                @case ('use') { Die Lernenden entscheiden anhand der Situation, welche Form passt. }
+                @default { Die KI leitet das Lernziel aus Ihren Phänomenen und Hinweisen ab. }
+              }
+            </mat-hint>
+          </mat-form-field>
+        </div>
+
         <div class="form-row context-row">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Kontext (Optional)</mat-label>
+          <mat-form-field subscriptSizing="dynamic" appearance="outline" class="full-width">
+            <mat-label>Kontext (optional)</mat-label>
             <textarea matInput formControlName="situationalContext" rows="3"
               placeholder="Beschreiben Sie eine spezifische Situation oder ein Thema für die Übung..."
               aria-label="Optionaler Kontext für die Grammatikübung"></textarea>
@@ -129,48 +153,15 @@
         <app-output-format-field [(value)]="outputFormat" />
 
         <div class="button-container">
-          <button mat-raised-button color="primary" type="submit" [disabled]="!form.valid || phenomena.length === 0">
-            <mat-icon>auto_stories</mat-icon>
-            Prompt generieren
+          <button mat-raised-button color="primary" type="submit" [disabled]="!canSubmit()">
+            <mat-icon>auto_awesome</mat-icon>Prompt generieren
           </button>
         </div>
       </form>
 
-      @if (generatedPrompt()) {
-        <div class="prompt-controls">
-          <button mat-button (click)="toggleEditMode()" class="edit-button" [class.active]="isEditMode()"
-            [attr.aria-label]="isEditMode() ? 'Bearbeitungsmodus deaktivieren' : 'Bearbeitungsmodus aktivieren'">
-            <mat-icon>{{ isEditMode() ? 'visibility' : 'edit' }}</mat-icon>
-            <span class="button-text">{{ isEditMode() ? 'Anzeigen' : 'Bearbeiten' }}</span>
-          </button>
-          <button mat-button (click)="copyToClipboard(currentPromptText())" class="copy-button"
-            [class.success]="copyStatus() === 'success'" [class.error]="copyStatus() === 'error'"
-            [attr.aria-label]="'Prompt in die Zwischenablage kopieren'">
-            <mat-icon>
-              @if (copyStatus() === 'success') { check }
-              @else if (copyStatus() === 'error') { error }
-              @else { content_copy }
-            </mat-icon>
-            <span>Kopieren</span>
-          </button>
-          <button mat-button (click)="saveToLibrary()" class="save-button"
-            [disabled]="isSavedToLibrary() && !isEditMode()" [attr.aria-label]="'In Bibliothek speichern'">
-            <mat-icon>library_add</mat-icon>
-            <span class="button-text">In Bibliothek speichern</span>
-          </button>
-        </div>
-
-        <div class="prompt-container" role="region" aria-label="Generierter Prompt" #promptContainer>
-          <div class="prompt-content">
-            @if (!isEditMode()) {
-              <pre>{{ displayedPrompt() }}</pre>
-            } @else {
-              <textarea class="prompt-editor" [(ngModel)]="editablePrompt" rows="10" [placeholder]="generatedPrompt()"
-                [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)" [attr.spellcheck]="true">
-              </textarea>
-            }
-          </div>
-        </div>
+      @if (result(); as output) {
+        <app-prompt-result [result]="output" [savedText]="savedText()" [saving]="saving()"
+          (save)="saveToLibrary($event)" />
       }
     </mat-card-content>
   </mat-card>

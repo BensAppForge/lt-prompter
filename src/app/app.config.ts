@@ -4,7 +4,7 @@ import {
   isDevMode,
 } from '@angular/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
-import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { NgxIndexedDBService, DBConfig } from 'ngx-indexed-db';
 import { PLATFORM_ID } from '@angular/core';
 
@@ -66,7 +66,7 @@ export const appConfig: ApplicationConfig = {
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'top' })
     ),
-    provideAnimations(),
+    provideAnimationsAsync(),
     {
       provide: NgxIndexedDBService,
       useFactory: (platformId: Object) => {

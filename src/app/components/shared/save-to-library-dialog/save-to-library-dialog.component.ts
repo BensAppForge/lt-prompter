@@ -7,12 +7,11 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { LanguageService } from '../../../services/language.service';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import {
-  FormsModule,
   ReactiveFormsModule,
   NonNullableFormBuilder,
   Validators,
@@ -47,33 +46,31 @@ export interface SaveToLibraryDialogData {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
     MatAutocompleteModule,
     MatChipsModule,
     MatIconModule,
-    FormsModule,
     ReactiveFormsModule,
   ],
   template: `
     <h2 mat-dialog-title>
-      {{ data.name ? 'Prompt bearbeiten' : 'Prompt speichern' }}
+      In Bibliothek speichern
     </h2>
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
       <mat-dialog-content>
         <div class="form-fields">
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline" class="full-width">
             <mat-label>Name</mat-label>
             <input
               matInput
               formControlName="name"
               placeholder="Geben Sie einen Namen ein"
             />
-            @if (form.get('name')?.hasError('required')) {
+            @if (form.controls.name.invalid) {
               <mat-error>Name ist erforderlich</mat-error>
             }
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline" class="full-width">
             <mat-label>Beschreibung</mat-label>
             <textarea
               matInput
@@ -83,7 +80,7 @@ export interface SaveToLibraryDialogData {
             ></textarea>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline" class="full-width">
             <mat-label>Sammlung (optional)</mat-label>
             <input
               matInput
@@ -96,45 +93,31 @@ export interface SaveToLibraryDialogData {
                 <mat-option [value]="option">{{ option }}</mat-option>
               }
             </mat-autocomplete>
-            <mat-hint>Gruppieren Sie Prompts z.B. nach Klasse oder Unterrichtseinheit</mat-hint>
+            <mat-hint>Zum Beispiel nach Klasse oder Unterrichtseinheit</mat-hint>
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="full-width">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline" class="full-width">
             <mat-label>Tags</mat-label>
-            <mat-chip-grid #chipGrid>
-              @for (tag of tags; track tag) {
+            <mat-chip-grid aria-label="Tags" #chipGrid>
+              @for (tag of tags; track $index) {
                 <mat-chip-row (removed)="removeTag(tag)">
                   {{ tag }}
-                  <button matChipRemove>
+                  <button type="button" matChipRemove [attr.aria-label]="tag + ' entfernen'">
                     <mat-icon>cancel</mat-icon>
                   </button>
                 </mat-chip-row>
               }
             </mat-chip-grid>
             <input
-              placeholder="Neue Tags..."
+              placeholder="Tag hinzufügen"
               [matChipInputFor]="chipGrid"
               (matChipInputTokenEnd)="addTag($event)"
             />
           </mat-form-field>
 
-          <div class="info-section">
-            <h3>Prompt Details</h3>
-            <div class="info-grid">
-              <div class="info-item">
-                <span class="label">Kategorie:</span>
-                <span class="value">{{ getCategoryLabel(data.category) }}</span>
-              </div>
-              <div class="info-item">
-                <span class="label">Sprache:</span>
-                <span class="value">{{ data.targetLanguage }}</span>
-              </div>
-              <div class="info-item">
-                <span class="label">CEFR Level:</span>
-                <span class="value">{{ data.cefr }}</span>
-              </div>
-            </div>
-          </div>
+          <p class="details">
+            {{ getCategoryLabel(data.category) }} · {{ language.displayLanguage(data.targetLanguage) }} · {{ data.cefr }}
+          </p>
         </div>
       </mat-dialog-content>
 
@@ -164,47 +147,19 @@ export interface SaveToLibraryDialogData {
         width: 100%;
       }
 
-      .info-section {
-        margin-top: 16px;
-        padding: 16px;
-        background-color: var(--surface-color);
-        border-radius: 4px;
-
-        h3 {
-          margin: 0 0 16px;
-          font-size: 16px;
-          font-weight: 500;
-        }
-      }
-
-      .info-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 16px;
-      }
-
-      .info-item {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-
-        .label {
-          font-size: 12px;
-          color: var(--text-secondary);
-        }
-
-        .value {
-          font-size: 14px;
-        }
+      .details {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
       }
 
       mat-dialog-content {
-        max-height: 80vh;
+        max-height: 60vh;
         overflow-y: auto;
       }
 
       mat-dialog-actions {
-        padding: 16px 24px;
+        padding: 12px 16px;
         margin: 0;
 
         .save-button {
@@ -218,11 +173,12 @@ export interface SaveToLibraryDialogData {
 export class SaveToLibraryDialogComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly dialogRef = inject(MatDialogRef<SaveToLibraryDialogComponent>);
+  readonly language = inject(LanguageService);
   readonly data = inject<SaveToLibraryDialogData>(MAT_DIALOG_DATA);
 
   tags: string[] = [];
   form = this.fb.group({
-    name: [this.data.name || '', Validators.required],
+    name: [this.data.name || '', [Validators.required, Validators.pattern(/\S/)]],
     description: [this.data.description || ''],
     collection: [this.data.collection || ''],
   });
@@ -242,7 +198,7 @@ export class SaveToLibraryDialogComponent {
     if (this.form.valid) {
       const collection = this.form.get('collection')?.value?.trim();
       const result: Partial<LibraryPrompt> = {
-        name: this.form.get('name')?.value ?? undefined,
+        name: this.form.controls.name.value.trim(),
         description: this.form.get('description')?.value ?? undefined,
         tags: this.tags,
         collection: collection || undefined,
@@ -259,7 +215,7 @@ export class SaveToLibraryDialogComponent {
     const value = (event.value || '').trim();
 
     if (value) {
-      this.tags.push(value);
+      if (!this.tags.includes(value)) this.tags.push(value);
       event.chipInput!.clear();
     }
   }

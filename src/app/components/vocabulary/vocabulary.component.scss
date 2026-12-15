@@ -1,393 +1,56 @@
-.page-container {
-  padding: 2rem;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.back-button-container {
-  margin-bottom: 1rem;
-}
-
-.vocabulary-container {
+.input-mode-toggle {
   width: 100%;
-  padding: 1rem;
+  mat-icon { margin-right: 6px; }
+}
 
-  mat-card-header {
-    margin-bottom: 1rem;
+.file-source-container { margin-bottom: 22px; }
 
-    .back-button-container {
-      padding: 0;
-    }
+.file-source-hint {
+  margin: 0 0 12px;
+  font-size: 0.93rem;
+  color: var(--text-secondary);
+}
 
-    mat-card-title {
-      margin-left: 0;
-    }
+.source-type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+
+.source-type-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--text-color);
+  transition: border-color 150ms, background-color 150ms;
+
+  &:hover { background-color: var(--surface-color-hover); }
+  &.selected {
+    border-color: var(--primary-color);
+    background-color: var(--selected-item-background);
+    .source-icon { color: var(--primary-color); }
   }
 
-  .form-row {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 1rem;
-    align-items: flex-start;
-    width: 100%;
-
-    mat-form-field {
-      flex: 1;
-    }
-
-    &.context-row {
-      flex-direction: column;
-
-      .dialog-toggle {
-        margin-top: 1.5rem;
-        padding: 8px 0;
-        display: block;
-        opacity: 0.87;
-
-        @media (max-width: 599px) {
-          margin-top: 2rem;
-          border-top: 1px solid var(--border-color);
-          padding-top: 1rem;
-        }
-      }
-    }
-
-    &:first-of-type {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-    }
-
-    @media (max-width: 600px) {
-      &:not(.context-row) {
-        flex-direction: column;
-        gap: 0;
-      }
-    }
-
-    @media (max-width: 768px) {
-      &:first-of-type {
-        grid-template-columns: 1fr;
-      }
-    }
+  .source-icon {
+    flex-shrink: 0;
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: var(--text-secondary);
   }
+}
 
-  .full-width {
-    width: 100%;
-  }
-
-  .chip-list-container {
-    width: 100%;
-    min-height: 48px;
-    padding: 4px 0;
-    border-radius: 4px;
-    position: relative;
-    display: block;
-  }
-
-  .chip-list {
-    width: 100%;
-  }
-
-  .button-container {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 1rem;
-  }
-
-  .prompt-controls {
-    display: flex;
-    gap: 1rem;
-    justify-content: flex-end;
-    margin: 1.5rem 0 0.5rem;
-
-    button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 120px;
-      padding: 0.25rem 1rem;
-      border-radius: 4px;
-      border: 1px solid var(--border-color);
-      color: var(--text-secondary);
-
-      mat-icon {
-        margin-right: 0.5rem;
-      }
-
-      span {
-        margin-left: 4px;
-      }
-
-      &:hover {
-        background-color: rgba(0, 0, 0, 0.04);
-      }
-
-      &.active {
-        color: var(--primary-color);
-        border-color: var(--primary-color);
-      }
-
-      &.copy-button {
-        &.success {
-          color: var(--success-color);
-          border-color: var(--success-color);
-        }
-
-        &.error {
-          color: var(--error-color);
-          border-color: var(--error-color);
-        }
-      }
-
-      &.save-button:hover {
-        color: var(--primary-color);
-        border-color: var(--primary-color);
-      }
-
-      @media (max-width: 599px) {
-        min-width: unset;
-        padding: 0.25rem 0.5rem;
-
-        span {
-          display: none;
-        }
-
-        mat-icon {
-          margin-right: 0;
-        }
-      }
-    }
-  }
-
-  .prompt-container {
-    margin-top: 0.5rem;
-    position: relative;
-    background-color: var(--prompt-background);
-    border-radius: 4px;
-    padding: 1rem;
-    border: 1px solid var(--border-color);
-
-    .prompt-content {
-      max-height: 400px;
-      overflow-y: auto;
-      border: none;
-      padding-right: 2rem;
-
-      @media (max-width: 599px) {
-        padding-right: 0.5rem;
-      }
-
-      pre {
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        margin: 0;
-        font-family: "Roboto Mono", monospace;
-        color: var(--text-color);
-      }
-
-      .prompt-editor {
-        width: 100%;
-        min-height: 200px;
-        font-family: "Roboto Mono", monospace;
-        padding: 8px;
-        background-color: rgba(0, 0, 0, 0.02);
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        resize: vertical;
-
-        &:focus {
-          outline: none;
-          border-color: var(--primary-color);
-        }
-      }
-    }
-  }
-
-  .input-mode-container {
-    margin: 24px 0 16px;
-
-    h3 {
-      color: var(--text-color);
-      font-size: 1.1rem;
-      margin-bottom: 12px;
-      font-weight: 500;
-    }
-
-    .input-mode-toggle {
-      width: 100%;
-
-      ::ng-deep .mat-button-toggle { flex: 1; }
-      mat-icon { margin-right: 6px; }
-    }
-  }
-
-  .file-source-container {
-    margin-bottom: 16px;
-
-    .file-source-hint {
-      margin: 0 0 12px;
-      font-size: 0.875rem;
-      color: var(--text-secondary);
-      line-height: 1.4;
-    }
-
-    .source-type-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-
-      @media (max-width: 599px) { grid-template-columns: 1fr; }
-    }
-
-    .source-type-card {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      background: transparent;
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      cursor: pointer;
-      text-align: left;
-      color: var(--text-color);
-      transition: border-color 0.15s, background-color 0.15s;
-
-      &:hover { background-color: rgba(0, 0, 0, 0.04); }
-
-      &.selected {
-        border-color: var(--primary-color);
-        background-color: rgba(63, 81, 181, 0.08);
-        .source-icon { color: var(--primary-color); }
-      }
-
-      .source-icon {
-        flex-shrink: 0;
-        font-size: 28px;
-        width: 28px;
-        height: 28px;
-        line-height: 28px;
-        color: var(--text-secondary);
-      }
-
-      .source-text {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        min-width: 0;
-      }
-
-      .source-label { font-weight: 500; }
-
-      .source-description {
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-        line-height: 1.3;
-      }
-    }
-  }
-
-  .exercise-types-container {
-    margin: 24px 0;
-
-    h3 {
-      color: var(--text-color);
-      font-size: 1.1rem;
-      margin-bottom: 16px;
-      font-weight: 500;
-    }
-
-    .exercise-types-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
-
-      @media (max-width: 599px) {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .exercise-type-content {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-left: 8px;
-
-      .exercise-type-label {
-        font-weight: 500;
-        color: var(--text-color);
-      }
-
-      .exercise-type-description {
-        font-size: 0.875rem;
-        color: var(--text-secondary);
-        line-height: 1.4;
-      }
-    }
-
-    .exercise-type-error {
-      margin-top: 8px;
-      display: block;
-    }
-  }
-
-  :host ::ng-deep {
-    .mat-mdc-form-field {
-      .mdc-text-field .word-input.mat-mdc-chip-input {
-        width: 100%;
-        padding: 8px 12px;
-        border: 1px solid;
-        border-radius: 4px;
-        margin-bottom: 8px;
-      }
-
-      .mat-mdc-chip-grid {
-        margin: 4px 0 8px;
-      }
-
-      .mat-mdc-chip-row {
-        margin: 2px;
-      }
-
-      .mat-mdc-form-field-hint {
-        opacity: 0.8;
-      }
-    }
-  }
-
-  .error-message {
-    color: var(--error-color);
-    font-size: 0.75rem;
-    margin-top: -0.5rem;
-    margin-bottom: 1rem;
-    display: flex;
-    align-items: center;
-    padding: 8px;
-    background-color: rgba(244, 67, 54, 0.08);
-    border-radius: 4px;
-
-    &::before {
-      content: "⚠";
-      margin-right: 0.5rem;
-    }
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .form-row.context-row .dialog-toggle.mat-mdc-slide-toggle ::ng-deep .mdc-form-field {
-      color: rgba(255, 255, 255, 0.87);
-    }
-
-    .prompt-container {
-      background-color: rgba(255, 255, 255, 0.05);
-    }
-
-    .error-message {
-      background-color: rgba(244, 67, 54, 0.15);
-    }
-  }
-
-  @media (max-width: 768px) {
-    padding: 16px;
-  }
+.source-label, .exercise-type-label { font-weight: 500; }
+.exercise-type-description {
+  margin-top: 3px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
 }

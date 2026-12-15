@@ -9,13 +9,12 @@ import { test, expect, Page } from '@playwright/test';
 async function selectMat(page: Page, control: string, option: string) {
   await page.click(`mat-select[formcontrolname="${control}"]`);
   await page.getByRole('option', { name: option, exact: true }).click();
-  await page.waitForTimeout(250);
+  await expect(page.getByRole('listbox')).toBeHidden();
 }
 
 async function generatedPrompt(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Prompt generieren' }).click();
-  await page.waitForSelector('.prompt-container pre');
-  await page.waitForTimeout(400);
+  await expect(page.locator('.prompt-container pre')).toBeVisible();
   return page.locator('.prompt-container pre').innerText();
 }
 
@@ -42,7 +41,7 @@ test('vocabulary: generate (manual mode) without leftover placeholders', async (
 
 test('vocabulary: pasted word list splits into chips', async ({ page }) => {
   await page.goto('/vocabulary');
-  await page.locator('mat-chip-grid input').first().focus();
+  await page.locator('mat-chip-grid input').first().fill('zero');
   await page.evaluate(() => {
     const input = document.querySelector('mat-chip-grid input')!;
     const dt = new DataTransfer();
@@ -51,7 +50,34 @@ test('vocabulary: pasted word list splits into chips', async ({ page }) => {
       new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
     );
   });
-  await expect(page.locator('mat-chip-row')).toHaveCount(4);
+  await expect(page.locator('mat-chip-row')).toHaveCount(5);
+  await expect(page.locator('mat-chip-row').first()).toContainText('zero');
+});
+
+test('vocabulary: keeps a pending word in manual mode only', async ({ page }) => {
+  await page.goto('/vocabulary');
+  await selectMat(page, 'targetLanguage', 'English');
+  await selectMat(page, 'cefr', 'B1');
+  await page.locator('mat-checkbox').first().click();
+  const input = page.locator('mat-chip-grid input');
+  await input.fill('look after');
+  const generate = page.getByRole('button', { name: 'Prompt generieren' });
+  await expect(generate).toBeEnabled();
+  await page.locator('mat-button-toggle[value="file"]').click();
+  await expect(generate).toBeDisabled();
+  await page.locator('.source-type-card').filter({ hasText: 'PDF' }).click();
+  const file = await generatedPrompt(page);
+  expect(file).toContain('PDF');
+  expect(file).not.toContain('look after');
+  await page.locator('mat-button-toggle[value="manual"]').click();
+  await expect(input).toHaveValue('look after');
+  await generate.click();
+  const result = page.locator('.prompt-container pre');
+  await expect(result).toContainText('look after');
+  const manual = await result.innerText();
+  expect(manual).not.toContain('PDF');
+  await expect(input).toHaveValue('');
+  expect(await generatedPrompt(page)).toBe(manual);
 });
 
 test('grammar: generate with exact instances count', async ({ page }) => {
@@ -66,6 +92,41 @@ test('grammar: generate with exact instances count', async ({ page }) => {
   const prompt = await generatedPrompt(page);
   expectNoPlaceholders(prompt);
   expect(prompt).toContain('Include exactly 3 instances of each grammatical phenomenon.');
+});
+
+test('grammar: reject a count that would omit verbs, include pending input and remove only its own cues', async ({ page }) => {
+  await page.goto('/grammar');
+  await selectMat(page, 'targetLanguage', 'English');
+  await selectMat(page, 'cefr', 'B1');
+  const input = page.getByLabel('Grammatisches Phänomen eingeben');
+  const note = page.getByLabel('Optionaler Hinweis zum grammatischen Phänomen');
+  await input.fill('past simple');
+  await page.getByRole('button', { name: 'Phänomen past simple hinzufügen' }).click();
+  const verbs = page.getByLabel('Infinitive für past simple');
+  await verbs.fill('get up, buy; read\nleave');
+  await page.locator('.item-count-section mat-slide-toggle').click();
+  const generate = page.getByRole('button', { name: 'Prompt generieren' });
+  await expect(generate).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('4 Infinitive für 3 Beispiele');
+  await verbs.fill('get up, buy');
+  await expect(page.locator('.phenomenon-item')).toContainText('Liste wird der Reihe nach wiederholt');
+  await note.fill('plural subjects');
+  await expect(generate).toBeDisabled();
+  await input.fill('present perfect');
+  const prompt = await generatedPrompt(page);
+  expect(prompt).toContain('Required infinitives for this phenomenon: get up, buy');
+  expect(prompt).toContain('- present perfect (plural subjects)');
+  expect(prompt).toContain('Include exactly 3 instances');
+  expect(prompt).toContain('Repeat the list from the start');
+  await expect(input).toHaveValue('');
+  await page.getByLabel('Infinitive für present perfect').fill('forget, write, sing');
+  await page.getByRole('button', { name: 'Phänomen past simple entfernen' }).click();
+  await generate.click();
+  const result = page.locator('.prompt-container pre');
+  await expect(result).toContainText('forget, write, sing');
+  const remaining = await result.innerText();
+  expect(remaining).not.toContain('get up');
+  expect(remaining).not.toContain('past simple');
 });
 
 test('comprehension: min-2 validation, counts in prompt', async ({ page }) => {
@@ -168,6 +229,7 @@ test('library: save with Sammlung, reopen in editor, regenerate', async ({ page 
   const chipInput = page.locator('mat-chip-grid input').first();
   await chipInput.fill('apple');
   await chipInput.press('Enter');
+  await chipInput.fill('pear');
   await page.locator('mat-checkbox').nth(0).click();
   await generatedPrompt(page);
   await page.getByRole('button', { name: 'In Bibliothek speichern' }).click();
@@ -179,7 +241,7 @@ test('library: save with Sammlung, reopen in editor, regenerate', async ({ page 
     .locator('mat-dialog-container button', { hasText: /Speichern/ })
     .last()
     .click();
-  await page.waitForTimeout(600);
+  await expect(page.getByRole('button', { name: 'In Bibliothek speichern' })).toContainText('Gespeichert');
 
   await page.goto('/library');
   await expect(page.locator('.prompt-card').first()).toContainText('Smoke-Test');
@@ -188,20 +250,23 @@ test('library: save with Sammlung, reopen in editor, regenerate', async ({ page 
     .first()
     .click();
   await page.waitForURL('**/vocabulary');
-  await expect(page.locator('mat-chip-row')).toHaveCount(1);
+  await expect(page.locator('mat-chip-row')).toHaveCount(2);
   const prompt = await generatedPrompt(page);
-  expect(prompt).toContain('apple');
+  expect(prompt).toContain('apple, pear');
 });
 
 test('settings: defaults prefill editors', async ({ page }) => {
   await page.goto('/settings');
-  await page.locator('mat-select').nth(0).click();
+  const language = page.getByRole('combobox', { name: 'Standard-Zielsprache' });
+  const level = page.getByRole('combobox', { name: 'Standard-Niveau (CEFR)' });
+  await expect(language).toContainText('Keine Vorgabe');
+  await expect(level).toContainText('Keine Vorgabe');
+  await language.click();
   await page.getByRole('option', { name: 'Español', exact: true }).click();
-  await page.waitForTimeout(600);
-  await page.keyboard.press('Escape');
-  await page.locator('mat-select').nth(1).click({ force: true });
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await level.click();
   await page.getByRole('option', { name: 'A2', exact: true }).click();
-  await page.waitForTimeout(400);
+  await expect(page.getByRole('listbox')).toBeHidden();
   await page.goto('/grammar');
   await expect(
     page.locator('mat-select[formcontrolname="targetLanguage"]')
@@ -216,15 +281,16 @@ test('output as file: prompt asks for the chosen file, saved prompt restores it'
   await selectMat(page, 'targetLanguage', 'English');
   await selectMat(page, 'cefr', 'B1');
   await selectMat(page, 'sourceType', 'PDF');
-  let prompt = await generatedPrompt(page);
-  expect(prompt).not.toContain('Output format:');
+  expect(await generatedPrompt(page)).not.toContain('Output format:');
 
   await page.click('app-output-format-field mat-select');
   await page.getByRole('option', { name: 'Word- und PDF-Datei', exact: true }).click();
-  await page.waitForTimeout(250);
-  prompt = await generatedPrompt(page);
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await page.getByRole('button', { name: 'Prompt generieren' }).click();
+  const result = page.locator('.prompt-container pre');
+  await expect(result).toContainText('Output format:');
+  const prompt = await result.innerText();
   expectNoPlaceholders(prompt);
-  expect(prompt).toContain('Output format:');
   expect(prompt).toContain('a Word document (.docx) and a PDF file');
   expect(prompt).toContain('If you cannot create files');
 
@@ -234,7 +300,7 @@ test('output as file: prompt asks for the chosen file, saved prompt restores it'
     .locator('mat-dialog-container button', { hasText: /Speichern/ })
     .last()
     .click();
-  await page.waitForTimeout(600);
+  await expect(page.getByRole('button', { name: 'In Bibliothek speichern' })).toContainText('Gespeichert');
   await page.goto('/library');
   await page
     .locator('.prompt-card button[aria-label="Prompt im Editor öffnen"]')
@@ -295,7 +361,7 @@ test('persona chat: generate, save and reopen from the library', async ({ page }
     .locator('mat-dialog-container button', { hasText: /Speichern/ })
     .last()
     .click();
-  await page.waitForTimeout(600);
+  await expect(page.getByRole('button', { name: 'In Bibliothek speichern' })).toContainText('Gespeichert');
 
   await page.goto('/library');
   const card = page.locator('.prompt-card', { hasText: 'Persona-Chat - Leonardo da Vinci' });
@@ -304,4 +370,224 @@ test('persona chat: generate, save and reopen from the library', async ({ page }
   await page.waitForURL('**/persona');
   await expect(page.locator('input[formcontrolname="persona"]')).toHaveValue('Leonardo da Vinci');
   await expect(page.locator('mat-select[formcontrolname="cefr"]')).toContainText('A2');
+});
+
+test('library: discarded drafts keep the last saved revision in the viewer and clipboard', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (value: string) => sessionStorage.setItem('testCopy', value) },
+    });
+  });
+  await page.goto('/library');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'library.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify([{
+      name: 'Test', category: 'grammar', targetLanguage: 'English', cefr: 'B1', content: 'Original',
+    }])),
+  });
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Importieren' }).click();
+  await page.getByRole('button', { name: 'Prompt anzeigen', exact: true }).click();
+  const edit = page.getByRole('button', { name: 'Bearbeitungsmodus aktivieren' });
+  const done = page.getByRole('button', { name: 'Bearbeitungsmodus deaktivieren' });
+  const draft = page.locator('.prompt-editor');
+  const viewer = page.locator('.prompt-container pre');
+  await edit.click();
+  await draft.fill('Revision A');
+  await done.click();
+  await dialog.getByRole('button', { name: 'Speichern' }).click();
+  await expect(viewer).toHaveText('Revision A');
+  await edit.click();
+  await draft.fill('Revision B');
+  await done.click();
+  await dialog.getByRole('button', { name: 'Verwerfen' }).click();
+  await expect(viewer).toHaveText('Revision A');
+  await page.getByRole('button', { name: 'In die Zwischenablage kopieren' }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem('testCopy'))).toBe('Revision A');
+
+  await edit.click();
+  await expect(draft).toHaveValue('Revision A');
+  await draft.fill('Revision C');
+  await page.locator('.prompt-container button[aria-label="Schließen"]').click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(draft).toHaveValue('Revision C');
+  await page.getByRole('button', { name: 'Zurück zum Dashboard' }).click();
+  await dialog.getByRole('button', { name: 'Verwerfen' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/library');
+  await page.getByRole('button', { name: 'Prompt anzeigen', exact: true }).click();
+  await expect(viewer).toHaveText('Revision A');
+});
+
+test('vocabulary: choose PDF first, generate without entering words, edit, regenerate', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/vocabulary');
+  await page.getByText('Aus Datei', { exact: true }).click();
+  await page.locator('.source-type-card').filter({ hasText: 'PDF' }).click();
+  const generate = page.getByRole('button', { name: 'Prompt generieren' });
+  await expect(generate).toBeDisabled();
+  await selectMat(page, 'targetLanguage', 'Italiano');
+  await selectMat(page, 'cefr', 'A2');
+  await page.locator('mat-checkbox').first().click();
+  await expect(generate).toBeEnabled();
+  const prompt = await generatedPrompt(page);
+  expect(prompt).toContain('documento PDF');
+  await page.locator('.edit-button').click();
+  await page.locator('.prompt-editor').fill('Edited');
+  await page.locator('.edit-button').click();
+  await expect(page.locator('.prompt-container pre')).toHaveText('Edited');
+  await generate.click();
+  await expect(page.locator('.prompt-container pre')).toHaveText(prompt);
+  await page.getByText('Manuelle Eingabe', { exact: true }).click();
+  await expect(generate).toBeDisabled();
+});
+
+test('narrow screens: all editors fit and toolbar links stay reachable in dark mode', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto('/dashboard');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('body')).toHaveClass(/dark-theme/);
+  const links = await page.locator('.card-link').evaluateAll(cards =>
+    cards.map(card => card.getAttribute('href')!)
+  );
+  expect(links).toHaveLength(8);
+  for (const route of links) {
+    await page.goto(route);
+    await expect(page.locator('.page-container')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Zum hellen Design wechseln' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBe(320);
+  }
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole('link', { name: 'Hilfe' }).click();
+  await expect(page).toHaveURL(/\/help$/);
+  await page.getByRole('link', { name: 'LT Prompter – Startseite' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test('clone: disallow fractional item counts', async ({ page }) => {
+  await page.goto('/clone');
+  await selectMat(page, 'targetLanguage', 'English');
+  await selectMat(page, 'cefr', 'B1');
+  await selectMat(page, 'sourceType', 'PDF');
+  const count = page.locator('input[formcontrolname="itemCount"]');
+  await count.fill('2.5');
+  const generate = page.getByRole('button', { name: 'Prompt generieren' });
+  await expect(generate).toBeDisabled();
+  await count.fill('2');
+  await expect(generate).toBeEnabled();
+});
+
+test('library: export, delete and restore a backup without duplicating entries', async ({ page }) => {
+  await page.goto('/library');
+  const input = page.locator('input[type=file]');
+  const dialog = page.getByRole('dialog');
+  const cards = page.locator('.prompt-card');
+  await input.setInputFiles({
+    name: 'seed.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify([{
+      name: 'Lezione', category: 'grammar', targetLanguage: 'italiano', cefr: 'B1',
+      content: 'Congiuntivo', collection: 'Unità 1',
+    }])),
+  });
+  await dialog.getByRole('button', { name: 'Importieren' }).click();
+  await expect(cards).toHaveCount(1);
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportieren' }).click();
+  const backup = await (await download).path();
+  await page.getByRole('button', { name: 'Prompt löschen' }).click();
+  await dialog.getByRole('button', { name: 'Löschen', exact: true }).click();
+  await expect(page.getByText('Ihre Bibliothek ist noch leer')).toBeVisible();
+
+  await input.setInputFiles(backup);
+  await dialog.getByRole('button', { name: 'Importieren' }).click();
+  await expect(cards).toContainText('Unità 1');
+  await input.setInputFiles(backup);
+  await expect(page.getByText(/Alle Prompts aus der Datei sind bereits/).first()).toBeVisible();
+  await expect(cards).toHaveCount(1);
+  await page.getByRole('button', { name: 'Prompt anzeigen', exact: true }).click();
+  await expect(page.locator('.prompt-container pre')).toHaveText('Congiuntivo');
+});
+
+test('grammar: preserve the learning goal, solution rule and file format when reopening', async ({ page }) => {
+  await page.goto('/grammar');
+  await selectMat(page, 'targetLanguage', 'Italiano');
+  await selectMat(page, 'cefr', 'A2');
+  const input = page.getByLabel('Grammatisches Phänomen eingeben');
+  await input.fill('passato prossimo e imperfetto');
+  await page.getByLabel('Optionaler Hinweis zum grammatischen Phänomen').fill('solo terza persona');
+  await input.press('Enter');
+  const verbs = page.getByLabel('Infinitive für passato prossimo e imperfetto');
+  await verbs.fill('andare, alzarsi\nfare una passeggiata');
+  await page.locator('textarea[formcontrolname=situationalContext]').fill('Una gita a Roma');
+  const dialogue = page.getByRole('switch', { name: 'Übung in Dialogform erstellen' });
+  await dialogue.click();
+  await expect(dialogue).toBeChecked();
+  await selectMat(page, 'goal', 'Formen im Kontext wählen');
+  await page.locator('app-output-format-field mat-select').click();
+  await page.getByRole('option', { name: 'Word- und PDF-Datei', exact: true }).click();
+  const original = await generatedPrompt(page);
+  expect(original).toContain('Gli studenti scelgono la forma adatta');
+  expect(original).toContain('passato prossimo e imperfetto (solo terza persona)');
+  expect(original).toContain('Infiniti obbligatori per questo fenomeno: andare, alzarsi, fare una passeggiata');
+  expect(original).toContain('Subito dopo ogni spazio corrispondente inserisci tra parentesi tonde');
+  expect(original).toContain('interlinea doppia (2,0)');
+  expect(original).toContain('due trattini bassi (_) per ogni carattere');
+  expect(original).toContain('Una gita a Roma');
+  expect(original).toContain("Presenta l'esercizio sotto forma di dialogo.");
+  expect(original).not.toContain('3 o 4 esempi');
+  expect(original).toContain('Fornisci le soluzioni riempiendo gli spazi con le forme corrette in grassetto.');
+  expect(original).toContain('un documento Word (.docx) e un file PDF');
+  const save = page.getByRole('button', { name: 'In Bibliothek speichern' });
+  await save.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(save).toContainText('Gespeichert');
+  await page.goto('/library');
+  await page.getByRole('button', { name: 'Prompt im Editor öffnen' }).click();
+  await expect(page.locator('mat-select[formcontrolname="goal"]')).toContainText('Formen im Kontext wählen');
+  await expect(verbs).toHaveValue('andare, alzarsi\nfare una passeggiata');
+  await expect(dialogue).toBeChecked();
+  expect(await generatedPrompt(page)).toBe(original);
+});
+
+test('reading: older saved prompts keep their text and get a default goal on regeneration', async ({ page }) => {
+  const form = {
+    targetLanguage: 'English', cefr: 'B1', sourceType: 'pdf',
+    exercises: ['true-false', 'multiple-choice'],
+  };
+  await page.goto('/library');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'before-goals.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify([{
+      name: 'Reading', category: 'comprehension', targetLanguage: form.targetLanguage,
+      cefr: form.cefr, content: 'Original prompt with manual edits',
+      editorConfig: { route: '/comprehension', state: { form, outputFormat: 'pdf' } },
+    }])),
+  });
+  await page.getByRole('dialog').getByRole('button', { name: 'Importieren' }).click();
+  await page.getByRole('button', { name: 'Prompt anzeigen', exact: true }).click();
+  const viewer = page.locator('.prompt-container pre');
+  await expect(viewer).toHaveText('Original prompt with manual edits');
+  await page.getByRole('button', { name: 'Prompt im Editor öffnen' }).click();
+  await expect(page.locator('mat-select[formcontrolname="goal"]')).toContainText('Verschiedene Leseziele');
+  const mixed = await generatedPrompt(page);
+  expect(mixed).toContain('Learners connect the main ideas');
+  await selectMat(page, 'goal', 'Selektives Lesen');
+  await page.getByRole('button', { name: 'Prompt generieren' }).click();
+  await expect(viewer).toContainText('Learners locate specific information');
+  const selected = await viewer.innerText();
+  expect(selected).toContain('Paraphrase correct options');
+  expect(selected).toContain('Include an answer key at the end.');
+  expect(selected).toContain('downloadable PDF file');
+  const instructions = 'Exercise type formatting instructions:';
+  expect(selected.slice(selected.indexOf(instructions))).toBe(mixed.slice(mixed.indexOf(instructions)));
+  await page.goto('/library');
+  await page.getByRole('button', { name: 'Prompt anzeigen', exact: true }).click();
+  await expect(viewer).toHaveText('Original prompt with manual edits');
 });

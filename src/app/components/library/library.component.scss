@@ -1,270 +1,129 @@
-.page-container {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
+.page-container { max-width: 1080px; }
+
+.library-actions, .search-actions, .prompt-actions, .button-group {
   display: flex;
-  flex-direction: column;
-  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.back-button-container {
-  margin-bottom: 8px;
+.library-actions { margin-bottom: 20px; }
+
+.search-fields, .prompts-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 198px), 1fr));
 }
 
-.library-container {
-  background-color: var(--surface-color);
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-
-  mat-card-header {
-    padding: 16px 24px;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  mat-card-content {
-    padding: 24px;
-
-    form {
-      margin-bottom: 32px;
-    }
-
-    .search-fields {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
-
-      .search-field {
-        grid-column: 1 / -1;
-      }
-    }
-
-    .search-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .prompts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 16px;
-      margin-top: 24px;
-    }
-  }
+.search-field { grid-column: 1 / -1; }
+.search-actions { justify-content: flex-end; margin-top: 16px; }
+.prompts-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  margin-top: 24px;
 }
 
 .prompt-card {
-  background-color: var(--surface-color);
-  border-radius: 8px;
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  padding: 18px 16px 8px;
   border: 1px solid var(--border-color);
-  transition: box-shadow 0.2s, transform 0.2s;
-
-  &:hover {
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    transform: translateY(-2px);
-  }
-
-  .prompt-header {
-    margin-bottom: 12px;
-
-    h3 {
-      margin: 0 0 8px 0;
-      color: var(--text-color);
-      font-size: 1.1em;
-      font-weight: 500;
-    }
-  }
-
-  .prompt-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-
-    span {
-      padding: 4px 8px;
-      border-radius: 4px;
-      background-color: var(--surface-color-hover);
-      color: var(--text-color);
-      font-size: 0.9em;
-    }
-  }
-
-  .description {
-    color: var(--text-color-secondary);
-    font-size: 0.9em;
-    margin: 0 0 16px 0;
-    line-height: 1.5;
+  &.viewing { border-color: var(--primary-color); background: var(--library-background); }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-
-  .prompt-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-  }
 }
 
-.prompt-container {
-  background-color: var(--surface-color);
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-
-  .button-group {
-    display: flex;
-    justify-content: flex-end;
+.prompt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  span {
+    display: inline-flex;
     align-items: center;
-    padding: 8px;
-
-    button {
-      height: 32px;
-      line-height: 32px;
-      min-width: 0;
-      padding: 0 8px;
-      display: flex;
-      align-items: center;
-
-      mat-icon {
-        font-size: 18px;
-        width: 18px;
-        height: 18px;
-        margin-right: 4px;
-      }
-
-      &[mat-icon-button] {
-        width: 32px;
-        padding: 0;
-        margin-left: 4px;
-        justify-content: center;
-
-        mat-icon {
-          margin-right: 0;
-        }
-      }
-
-      &.active {
-        color: var(--primary-color);
-      }
-
-      &.success {
-        color: var(--success-color);
-      }
-
-      &.error {
-        color: var(--error-color);
-      }
-    }
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    background-color: var(--prompt-background);
+    font-size: 0.84rem;
   }
-
-  mat-card-content {
-    padding: 0;
-
-    .prompt-text {
-      padding: 24px;
-
-      pre {
-        margin: 0;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        color: var(--text-color);
-        font-family: inherit;
-        line-height: 1.5;
-      }
-
-      .prompt-editor {
-        width: 100%;
-        min-height: 200px;
-        padding: 12px;
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        background-color: var(--surface-color);
-        color: var(--text-color);
-        font-family: inherit;
-        line-height: 1.5;
-        resize: vertical;
-
-        &:focus {
-          outline: none;
-          border-color: var(--primary-color);
-        }
-      }
-    }
+  .category { color: var(--primary-color); background: var(--selected-item-background); }
+  mat-icon { flex-shrink: 0; }
+}
+.description {
+  color: var(--text-secondary);
+  font-size: 0.93rem;
+  margin: 12px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.prompt-actions {
+  margin-top: auto;
+  border-top: 1px solid var(--border-color);
+  justify-content: flex-end;
+  gap: 2px;
+  button:first-child { margin-right: auto; }
+}
+.prompt-container {
+  scroll-margin-top: 88px;
+  margin-top: 22px;
+}
+.button-group {
+  padding: 18px var(--inset);
+  h2 { font-size: 1.2rem; margin: 0 auto 0 0; }
+  button.active { color: var(--primary-color); }
+}
+.prompt-text {
+  pre, textarea {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text-color);
+    font: 1rem/1.6 Roboto, sans-serif;
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 260px;
+    padding: 14px;
+    border: 1px solid var(--field-border);
+    border-radius: 10px;
+    background: var(--input-background);
+    resize: vertical;
   }
 }
-
 .empty-state {
   text-align: center;
-  padding: 48px 24px;
-  color: var(--text-color-secondary);
-
-  mat-icon {
-    font-size: 48px;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 16px;
-  }
-
-  h2 {
-    margin: 0 0 8px 0;
-    font-size: 1.2em;
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.9em;
-  }
-}
-
-@media (max-width: 599px) {
-  .page-container {
-    padding: 16px;
-  }
-
-  .library-container,
-  .prompt-container {
-    mat-card-content {
-      padding: 16px;
-    }
-  }
-
-  .prompt-container .button-group {
-    button:not([mat-icon-button]) {
-      width: 32px;
-      padding: 0;
-      justify-content: center;
-
-      .button-text {
-        display: none;
-      }
-
-      mat-icon {
-        margin: 0;
-      }
-    }
-  }
-}
-
-.library-actions {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.prompt-meta .collection {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  margin-top: 24px;
+  padding: 36px 16px;
   color: var(--text-secondary);
+  border-radius: 12px;
+  background: var(--prompt-background);
+  mat-icon { font-size: 36px; width: 36px; height: 36px; }
+  h2 { margin: 12px 0 6px; font-size: 1.15rem; color: var(--text-color); }
+  p { margin: 0; font-size: 0.94rem; }
+}
 
-  mat-icon {
-    font-size: 15px;
-    width: 15px;
-    height: 15px;
+@media (max-width: 640px) {
+  .button-group {
+    gap: 0;
+    h2 { width: 100%; }
+    button:last-child { margin-left: auto; }
+    button:not([mat-icon-button]) { padding: 0 6px; }
+    button:not([mat-icon-button]) mat-icon { display: none; }
   }
+  .library-actions {
+    button { flex: 1; padding: 0 8px; }
+  }
+}
+@media (max-width: 365px) {
+  .library-actions button mat-icon { display: none; }
 }

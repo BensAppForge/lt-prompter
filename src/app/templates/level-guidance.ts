@@ -1,0 +1,58 @@
+import { CEFRLevel, Language } from '../models/preferences.model';
+
+// Guidance for the language the AI supplies around the learning target.
+// Leave the source, prescribed vocabulary and grammar focus intact.
+export const levelGuidance: Record<Language, Record<CEFRLevel, string>> = {
+  English: {
+    A1: 'Use very frequent words, short main clauses and one concrete idea at a time. Make the relevant clue immediately visible.',
+    'A1+': 'Use familiar everyday words and short clauses joined by simple links such as “and” or “but”. Keep clues close together.',
+    A2: 'Use everyday situations, common verb forms and short sentences. Make time, place and sequence clear.',
+    'A2+': 'Link short sentences with familiar expressions of time and cause. Let learners combine two nearby clues.',
+    B1: 'Use connected everyday language and common subordinate clauses. Let learners infer a simple reason or consequence from clear clues.',
+    'B1+': 'Use familiar topics, common collocations and varied connectors. Invite learners to connect two ideas across sentences.',
+    B2: 'Use varied syntax and natural collocations. Where relevant, let learners infer a viewpoint or contrast from the wording.',
+    'B2+': 'Use idiomatic phrasing and shifts in perspective. Ask learners to distinguish a claim from a qualification or implied stance when relevant.',
+    C1: 'Use precise vocabulary and complex but natural syntax. Draw on implicit links, register and shades of meaning.',
+    'C1+': 'Use nuanced idioms and varied registers. Make subtle differences in stance or intention traceable to linguistic clues.',
+    C2: 'Use authentic, stylistically varied language. Challenge learners through fine distinctions in connotation, tone or implication without relying on obscure facts.',
+  },
+  italiano: {
+    A1: 'Usa parole molto frequenti, frasi brevi e una sola idea concreta per volta. Rendi subito riconoscibile l’indizio utile.',
+    'A1+': 'Usa parole quotidiane e frasi brevi collegate da «e» o «ma». Tieni vicini gli indizi.',
+    A2: 'Usa situazioni quotidiane, forme verbali comuni e frasi brevi. Rendi chiari il luogo, il tempo e la sequenza dei fatti.',
+    'A2+': 'Collega frasi brevi con espressioni comuni di tempo e di causa. Fai combinare due indizi vicini.',
+    B1: 'Usa un linguaggio quotidiano scorrevole e subordinate frequenti. Fornisci indizi chiari per dedurre una causa o una conseguenza semplice.',
+    'B1+': 'Usa temi familiari, combinazioni di parole frequenti e connettivi vari. Fai collegare due idee espresse in frasi diverse.',
+    B2: 'Varia la sintassi e usa collocazioni naturali. Dove opportuno, fai dedurre dal lessico un punto di vista o un contrasto.',
+    'B2+': 'Usa espressioni idiomatiche e cambi di prospettiva. Se pertinente, fai cogliere le riserve o le intenzioni implicite in un’affermazione.',
+    C1: 'Usa un lessico preciso e una sintassi articolata e naturale. Sfrutta i nessi impliciti, il registro e le sfumature di significato.',
+    'C1+': 'Varia il registro e usa espressioni idiomatiche ricche di sfumature. Rendi riconoscibili le differenze sottili di atteggiamento o intenzione attraverso indizi linguistici.',
+    C2: 'Usa un linguaggio autentico e stilisticamente vario. Fai cogliere sottili differenze di connotazione, tono o sottinteso senza richiedere conoscenze specialistiche.',
+  },
+  français: {
+    A1: 'Utilisez des mots très fréquents et des phrases courtes, avec une seule idée concrète à la fois. Rendez l’indice utile immédiatement repérable.',
+    'A1+': 'Employez des mots du quotidien et des phrases courtes reliées par « et » ou « mais ». Placez les indices près les uns des autres.',
+    A2: 'Privilégiez les situations courantes, les formes verbales usuelles et les phrases courtes. Explicitez le lieu, le moment et la succession des faits.',
+    'A2+': 'Reliez des phrases courtes par des expressions courantes de temps et de cause. Amenez les élèves à combiner deux indices proches.',
+    B1: 'Employez une langue courante et fluide avec des subordonnées usuelles. Donnez des indices clairs pour déduire une cause ou une conséquence simple.',
+    'B1+': 'Variez les connecteurs et employez des expressions courantes sur des sujets familiers. Faites relier deux idées exprimées dans des phrases différentes.',
+    B2: 'Variez la syntaxe et employez des associations de mots naturelles. Si le sujet s’y prête, faites déduire un point de vue ou un contraste à partir du vocabulaire.',
+    'B2+': 'Utilisez des expressions idiomatiques et des changements de perspective. Si le sujet s’y prête, faites repérer les réserves ou intentions implicites dans une affirmation.',
+    C1: 'Employez un lexique précis et une syntaxe complexe et naturelle. Exploitez les liens implicites, le registre et les nuances de sens.',
+    'C1+': 'Variez les registres et employez des tournures idiomatiques nuancées. Faites percevoir de fines différences de position ou d’intention grâce à des indices linguistiques.',
+    C2: 'Utilisez une langue authentique aux styles variés. Faites saisir des différences subtiles de connotation, de ton ou de sous-entendu sans exiger de connaissances spécialisées.',
+  },
+  español: {
+    A1: 'Usa palabras muy frecuentes y oraciones breves con una sola idea concreta cada vez. Haz que la pista relevante sea fácil de reconocer.',
+    'A1+': 'Usa palabras cotidianas y oraciones breves unidas por «y» o «pero». Sitúa las pistas cerca unas de otras.',
+    A2: 'Usa situaciones cotidianas, formas verbales habituales y oraciones breves. Deja claros el lugar, el momento y la secuencia de los hechos.',
+    'A2+': 'Enlaza oraciones breves con expresiones habituales de tiempo y causa. Haz que el alumnado combine dos pistas cercanas.',
+    B1: 'Usa un lenguaje cotidiano y fluido con subordinadas frecuentes. Ofrece pistas claras para deducir una causa o consecuencia sencilla.',
+    'B1+': 'Usa temas familiares, combinaciones de palabras frecuentes y conectores variados. Haz que el alumnado relacione dos ideas de oraciones distintas.',
+    B2: 'Varía la sintaxis y usa combinaciones de palabras naturales. Cuando proceda, permite deducir un punto de vista o un contraste a partir del léxico.',
+    'B2+': 'Usa expresiones idiomáticas y cambios de perspectiva. Cuando proceda, haz que el alumnado identifique los matices o la postura implícita en una afirmación.',
+    C1: 'Usa un léxico preciso y una sintaxis compleja y natural. Aprovecha los vínculos implícitos, el registro y los matices de significado.',
+    'C1+': 'Varía los registros y usa giros idiomáticos con matices. Ofrece pistas lingüísticas para reconocer diferencias sutiles de actitud o intención.',
+    C2: 'Usa un lenguaje auténtico y variado en el plano estilístico. Plantea distinciones sutiles de connotación, tono o intención implícita sin exigir conocimientos especializados.',
+  },
+};

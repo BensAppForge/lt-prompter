@@ -22,7 +22,6 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
 import {
   KorrekturAudience,
   KorrekturHintLanguage,
@@ -33,6 +32,8 @@ import {
   KORREKTUR_FOCUS_LIMITS,
   KORREKTUR_HINT_LANGUAGES,
 } from '../../models/korrektur.model';
+import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { PromptResultComponent } from '../shared/prompt-result.component';
 import { PromptTemplateService } from '../../services/prompt-template.service';
 import {
   BaseExerciseComponent,
@@ -43,6 +44,8 @@ import {
   selector: 'app-korrektur',
   standalone: true,
   imports: [
+    LanguageFieldsComponent,
+    PromptResultComponent,
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
@@ -55,7 +58,6 @@ import {
     MatDialogModule,
     MatCheckboxModule,
     ReactiveFormsModule,
-    FormsModule,
   ],
   templateUrl: './korrektur.component.html',
   styleUrls: ['./korrektur.component.scss'],
@@ -138,11 +140,11 @@ export class KorrekturComponent extends BaseExerciseComponent {
   }
 
   isLearnerMode(): boolean {
-    return this.form.getRawValue().audience === 'learner';
+    return this.form.controls['audience'].value === 'learner';
   }
 
   audienceHint(): string {
-    const audience = this.form.getRawValue().audience;
+    const audience = this.form.controls['audience'].value;
     return this.audiences.find((a) => a.value === audience)?.hint ?? '';
   }
 

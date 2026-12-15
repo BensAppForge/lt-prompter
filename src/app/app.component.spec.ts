@@ -40,7 +40,7 @@ describe('AppComponent', () => {
 
   it('should render title', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.app-title')?.textContent).toContain('LANGUAGE TEACHER - PROMPTER');
+    expect(compiled.querySelector('.app-title')?.textContent).toContain('LT Prompter');
   });
 
   it('should toggle theme', () => {

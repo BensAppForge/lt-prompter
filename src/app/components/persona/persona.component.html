@@ -5,43 +5,22 @@
     </button>
   </div>
 
-  <mat-card class="persona-container">
+  <mat-card class="editor-card persona-container">
     <mat-card-header>
-      <mat-card-title>Persona-Chat</mat-card-title>
+      <mat-card-title role="heading" aria-level="1">Persona-Chat</mat-card-title>
       <mat-card-subtitle>
-        Erstellen Sie einen Prompt, mit dem ein KI-Chatbot in eine Rolle schlüpft und mit Ihren Lernenden in der
-        Zielsprache spricht
+        Legen Sie Rolle und Gesprächsregeln für einen Chat in der Zielsprache fest.
       </mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Zielsprache</mat-label>
-            <mat-select formControlName="targetLanguage" required>
-              @for (lang of languages; track lang) {
-                <mat-option [value]="lang">{{ displayLanguage(lang) }}</mat-option>
-              }
-            </mat-select>
-            <mat-error>Bitte wählen Sie eine Zielsprache aus</mat-error>
-          </mat-form-field>
+        <app-language-fields />
 
-          <mat-form-field appearance="outline">
-            <mat-label>CEFR-Niveau</mat-label>
-            <mat-select formControlName="cefr" required>
-              @for (level of cefrLevels; track level) {
-                <mat-option [value]="level">{{ level }}</mat-option>
-              }
-            </mat-select>
-            <mat-error>Bitte wählen Sie ein CEFR-Niveau aus</mat-error>
-          </mat-form-field>
-        </div>
-
-        <h3 class="section-title">Persona</h3>
+        <h2 class="section-title">Persona</h2>
 
         <div class="form-row">
-          <mat-form-field appearance="outline">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline">
             <mat-label>Art der Persona</mat-label>
             <mat-select formControlName="personaType">
               @for (type of personaTypes; track type.value) {
@@ -52,7 +31,7 @@
         </div>
 
         <div class="form-row">
-          <mat-form-field appearance="outline">
+          <mat-form-field subscriptSizing="dynamic" appearance="outline">
             <mat-label>Persona</mat-label>
             <input matInput formControlName="persona" required maxlength="120" [placeholder]="personaExample()"
               [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)">
@@ -71,7 +50,7 @@
           </mat-form-field>
         </div>
 
-        <h3 class="section-title">Inhalt</h3>
+        <h2 class="section-title">Inhalt</h2>
 
         <div class="form-row">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -96,7 +75,7 @@
           </mat-form-field>
         </div>
 
-        <h3 class="section-title">Gespräch und Sprache</h3>
+        <h2 class="section-title">Gespräch und Sprache</h2>
 
         <div class="style-section">
           <span class="field-label" id="persona-style-label">Gesprächsform</span>
@@ -120,8 +99,8 @@
         </div>
 
         <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Umgang mit Sprachfehlern der Lernenden</mat-label>
+          <mat-form-field subscriptSizing="dynamic" appearance="outline">
+            <mat-label>Umgang mit Sprachfehlern</mat-label>
             <mat-select formControlName="errorHandling">
               @for (option of errorHandlingOptions; track option.value) {
                 <mat-option [value]="option.value">{{ option.label }}</mat-option>
@@ -150,7 +129,7 @@
           </mat-form-field>
         </div>
 
-        <h3 class="section-title">Moderation und Grenzen</h3>
+        <h2 class="section-title">Moderation und Grenzen</h2>
 
         <p class="fixed-rules">
           <mat-icon aria-hidden="true">verified_user</mat-icon>
@@ -224,7 +203,7 @@
 
         <div class="button-row">
           <button mat-raised-button color="primary" type="submit" [disabled]="!form.valid">
-            Prompt generieren
+            <mat-icon>auto_awesome</mat-icon>Prompt generieren
           </button>
         </div>
 
@@ -249,36 +228,9 @@
         </div>
       </form>
 
-      @if (generatedPrompt()) {
-        <div class="prompt-controls">
-          <button mat-button (click)="toggleEditMode()" class="edit-button" [class.active]="isEditMode()"
-            [attr.aria-label]="isEditMode() ? 'Bearbeitungsmodus deaktivieren' : 'Bearbeitungsmodus aktivieren'">
-            <mat-icon>{{ isEditMode() ? 'visibility' : 'edit' }}</mat-icon>
-            <span class="button-text">{{ isEditMode() ? 'Anzeigen' : 'Bearbeiten' }}</span>
-          </button>
-          <button mat-button (click)="copyToClipboard(currentPromptText())" class="copy-button"
-            aria-label="In die Zwischenablage kopieren">
-            <mat-icon>content_copy</mat-icon>
-            <span class="button-text">Kopieren</span>
-          </button>
-          <button mat-button (click)="saveToLibrary()" class="save-button"
-            [disabled]="isSavedToLibrary() && !isEditMode()" aria-label="In Bibliothek speichern">
-            <mat-icon>library_add</mat-icon>
-            <span class="button-text">In Bibliothek speichern</span>
-          </button>
-        </div>
-
-        <div class="prompt-container" role="region" aria-label="Generierter Prompt" #promptContainer>
-          <div class="prompt-content">
-            @if (!isEditMode()) {
-              <pre>{{ displayedPrompt() }}</pre>
-            } @else {
-              <textarea class="prompt-editor" [(ngModel)]="editablePrompt" rows="14" [placeholder]="generatedPrompt()"
-                [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)" [attr.spellcheck]="true">
-              </textarea>
-            }
-          </div>
-        </div>
+      @if (result(); as output) {
+        <app-prompt-result [result]="output" [savedText]="savedText()" [saving]="saving()"
+          (save)="saveToLibrary($event)" />
       }
     </mat-card-content>
   </mat-card>

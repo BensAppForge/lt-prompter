@@ -1,5 +1,5 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
-import { CEFRLevel, Language } from '../models/preferences.model';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { CEFR_LEVELS, CEFRLevel, LANGUAGES, Language } from '../models/preferences.model';
 import { isOutputFormat, OutputFormat } from '../models/output-format.model';
 
 export enum ThemePreference {
@@ -30,12 +30,11 @@ const DEFAULT_SETTINGS: AppSettings = {
 })
 export class SettingsService {
   private readonly STORAGE_KEY = 'lt-prompter-settings';
-  private settings = signal<AppSettings>(this.loadSettings());
+  private readonly settings = signal<AppSettings>(this.loadSettings());
 
   /** Tracks the OS color-scheme preference reactively. */
-  private readonly systemPrefersDark = signal(
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
+  private readonly media = window.matchMedia('(prefers-color-scheme: dark)');
+  private readonly systemPrefersDark = signal(this.media.matches);
 
   /** Single source of truth for the effective theme. */
   readonly isDarkMode = computed(() => {
@@ -52,39 +51,37 @@ export class SettingsService {
       this.saveSettings(this.settings());
     });
 
-    // Keep systemPrefersDark in sync with the OS; the service lives for the
-    // whole app lifetime, so the listener is never removed.
-    window
-      .matchMedia('(prefers-color-scheme: dark)')
-      .addEventListener('change', (e) => this.systemPrefersDark.set(e.matches));
+    const update = (event: MediaQueryListEvent) => this.systemPrefersDark.set(event.matches);
+    this.media.addEventListener('change', update);
+    inject(DestroyRef).onDestroy(() => this.media.removeEventListener('change', update));
   }
 
   private loadSettings(): AppSettings {
-    const stored = localStorage.getItem(this.STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        if (
-          parsed &&
-          typeof parsed === 'object' &&
-          Object.values(ThemePreference).includes(parsed.themePreference)
-        ) {
-          // Merge so settings stored by older versions gain new fields
-          const merged: AppSettings = { ...DEFAULT_SETTINGS, ...parsed };
-          if (!isOutputFormat(merged.defaultOutputFormat)) {
-            merged.defaultOutputFormat = DEFAULT_SETTINGS.defaultOutputFormat;
-          }
-          return merged;
-        }
-      } catch {
-        // fall through to defaults
-      }
+    try {
+      const stored = localStorage.getItem(this.STORAGE_KEY);
+      if (!stored) return DEFAULT_SETTINGS;
+      const parsed = JSON.parse(stored);
+      if (!parsed || typeof parsed !== 'object') return DEFAULT_SETTINGS;
+      return {
+        themePreference: Object.values(ThemePreference).includes(parsed.themePreference)
+          ? parsed.themePreference : DEFAULT_SETTINGS.themePreference,
+        defaultTargetLanguage: LANGUAGES.includes(parsed.defaultTargetLanguage)
+          ? parsed.defaultTargetLanguage : null,
+        defaultCefr: CEFR_LEVELS.includes(parsed.defaultCefr) ? parsed.defaultCefr : null,
+        defaultOutputFormat: isOutputFormat(parsed.defaultOutputFormat)
+          ? parsed.defaultOutputFormat : DEFAULT_SETTINGS.defaultOutputFormat,
+      };
+    } catch {
+      return DEFAULT_SETTINGS;
     }
-    return DEFAULT_SETTINGS;
   }
 
   private saveSettings(settings: AppSettings): void {
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(settings));
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      // Settings still work in memory when the browser blocks storage.
+    }
   }
 
   getSettings() {

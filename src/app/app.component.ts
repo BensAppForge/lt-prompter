@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, effect } from '@angular/core';
 
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +13,8 @@ import { PwaUpdateService } from './services/pwa-update.service';
   selector: 'app-root',
   standalone: true,
   imports: [
+    RouterLink,
+    RouterLinkActive,
     RouterOutlet,
     MatToolbarModule,
     MatIconModule,
@@ -21,53 +23,92 @@ import { PwaUpdateService } from './services/pwa-update.service';
     FooterComponent
   ],
   template: `
-    <mat-toolbar class="app-toolbar">
-      <span class="toolbar-spacer"></span>
-      <span class="app-title">LANGUAGE TEACHER - PROMPTER</span>
-      <span class="toolbar-spacer"></span>
-      <button 
-        mat-icon-button 
-        (click)="toggleTheme()" 
-        [attr.aria-label]="isDarkMode() ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'"
-      >
-        <mat-icon>{{ isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-      </button>
-    </mat-toolbar>
+    <header>
+      <mat-toolbar class="app-toolbar">
+        <a class="brand" routerLink="/dashboard" aria-label="LT Prompter – Startseite">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path fill="var(--brand-detail)" d="M17 13h16a6 6 0 0 1 6 6v10a6 6 0 0 1-5 6v4l-7-4H17a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6Z"/>
+            <path fill="var(--brand)" stroke="var(--surface-color)" stroke-width="2" d="M8 2h16a7 7 0 0 1 7 7v11a7 7 0 0 1-7 7H14l-9 6v-7a7 7 0 0 1-4-6V9a7 7 0 0 1 7-7Z"/>
+            <path d="M10 12h12m-12 6h7" stroke="white" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <span class="app-title">LT Prompter</span>
+        </a>
+        <nav aria-label="Navigation">
+          <a mat-button routerLink="/help" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Hilfe">
+            <mat-icon>help_outline</mat-icon><span>Hilfe</span>
+          </a>
+          <a mat-button routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page" aria-label="Einstellungen">
+            <mat-icon>settings</mat-icon><span>Einstellungen</span>
+          </a>
+          <button mat-icon-button (click)="toggleTheme()"
+            [attr.aria-label]="isDarkMode() ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'">
+            <mat-icon>{{ isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+          </button>
+        </nav>
+      </mat-toolbar>
+    </header>
 
-    <main class="app-content">
-      <app-version-notification></app-version-notification>
-      <router-outlet></router-outlet>
+    <main>
+      <app-version-notification />
+      <router-outlet />
     </main>
-
-    <app-footer></app-footer>
+    <app-footer />
   `,
   styles: [`
-    .app-toolbar {
-      background-color: var(--primary-color);
-      color: white;
-      position: fixed;
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+    main { flex: 1; }
+    header {
+      position: sticky;
       top: 0;
-      left: 0;
-      right: 0;
-      z-index: 1000;
-      height: 64px;
+      z-index: 20;
+      background: var(--surface-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .app-toolbar {
+      margin: 0 auto;
+      max-width: var(--shell-width);
+      height: 72px;
+      padding: 0 var(--gutter);
+      justify-content: space-between;
+      background: transparent;
+      color: var(--text-color);
+    }
+    .brand, nav {
       display: flex;
       align-items: center;
+      gap: 10px;
+      color: inherit;
     }
-
-    .toolbar-spacer {
-      flex: 1;
+    .brand {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      text-decoration: none;
     }
-
-    .app-content {
-      padding-top: 64px;
-      min-height: calc(100vh - 64px - 40px); /* viewport height minus toolbar and footer */
-      box-sizing: border-box;
+    nav {
+      gap: 6px;
+      color: var(--text-secondary);
+      a { color: inherit; letter-spacing: normal; font-size: 0.96rem; }
+      a.active { color: var(--primary-color); background: var(--selected-item-background); }
+      a mat-icon { font-size: 21px; width: 21px; height: 21px; }
+      button { margin-left: 8px; }
     }
-
-    .app-title {
-      font-size: 1.2rem;
-      font-weight: 500;
+    @media (max-width: 640px) {
+      .app-toolbar { height: 60px; }
+      .brand { gap: 6px; font-size: 1.13rem; }
+      svg { width: 32px; }
+      nav {
+        gap: 0;
+        margin-right: -6px;
+        a span { display: none; }
+        a, button { margin: 0; min-width: 44px; padding: 0; }
+        a mat-icon { margin: 0; }
+      }
     }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,

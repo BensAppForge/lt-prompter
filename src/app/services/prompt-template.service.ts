@@ -15,6 +15,7 @@ import {
   itemCountRequirements,
 } from '../templates/vocabulary-prompts';
 import { grammarPromptTemplates } from '../templates/grammar-con-prompts';
+import { worksheetGuidance } from '../templates/worksheet-guidance';
 import { GrammarPromptConfig } from '../models/grammar.model';
 import {
   ComprehensionPromptConfig,
@@ -34,6 +35,11 @@ import { WordfieldPromptConfig } from '../models/wordfield.model';
 import { buildWordfieldPrompt } from '../templates/wordfield-prompts';
 import { KorrekturPromptConfig } from '../models/korrektur.model';
 import { buildKorrekturPrompt } from '../templates/korrektur-prompts';
+import {
+  correctionGuidance,
+  exerciseGuidance,
+  wordfieldSourceCheck,
+} from '../templates/didactic-guidance';
 
 import { PersonaPromptConfig } from '../models/persona.model';
 import { buildPersonaPrompt } from '../templates/persona-prompts';
@@ -42,9 +48,9 @@ import { buildPersonaPrompt } from '../templates/persona-prompts';
   providedIn: 'root',
 })
 export class PromptTemplateService {
-  private sourceTypeTranslations: Record<
+  private readonly sourceTypeTranslations: Record<
     Language,
-    Record<CloneSourceType, string>
+    Record<CloneSourceType | ComprehensionSourceType, string>
   > = {
     English: {
       docx: 'Word document',
@@ -71,35 +77,7 @@ export class PromptTemplateService {
       'copied-text': 'testo copiato',
     },
   };
-  private comprehensionSourceTypeTranslations: Record<
-    Language,
-    Record<ComprehensionSourceType, string>
-  > = {
-    English: {
-      docx: 'Word document',
-      pdf: 'PDF document',
-      screenshot: 'screenshot',
-      'copied-text': 'copied text',
-    },
-    español: {
-      docx: 'documento de Word',
-      pdf: 'documento PDF',
-      screenshot: 'captura de pantalla',
-      'copied-text': 'texto copiado',
-    },
-    français: {
-      docx: 'document Word',
-      pdf: 'document PDF',
-      screenshot: "capture d'écran",
-      'copied-text': 'texte copié',
-    },
-    italiano: {
-      docx: 'documento Word',
-      pdf: 'documento PDF',
-      screenshot: 'screenshot',
-      'copied-text': 'testo copiato',
-    },
-  };
+
   generateVocabularyPrompt(config: VocabularyPromptConfig): string {
     const language = config.targetLanguage;
     const exerciseTypes: VocabularyExerciseType[] = config.exerciseTypes && config.exerciseTypes.length > 0 
@@ -237,6 +215,16 @@ export class PromptTemplateService {
       parts.push('', templateParts.dialogRequirement);
     }
 
+    parts.push('', exerciseGuidance(language, config.cefr, {
+      kind: 'vocabulary',
+      types: exerciseTypes,
+      fromFile: inputMode === 'file',
+    }));
+
+    parts.push('', worksheetGuidance(language, exerciseTypes.some(type =>
+      type === 'gap-filling' || type === 'word-formation' || type === 'multiple-choice'
+    )));
+
     // Add requirements for each exercise type
     parts.push('', templateParts.requirementsIntro);
     
@@ -266,7 +254,7 @@ export class PromptTemplateService {
       });
     } else {
       // Multiple exercise types - group requirements by type
-      exerciseTypes.forEach((exerciseType, typeIndex) => {
+      exerciseTypes.forEach((exerciseType) => {
         const typeLabel = vocabularyExerciseTypeTranslations[language]?.[exerciseType] || exerciseType;
         const requirements = requirementsFor(exerciseType);
         if (config.isDialog && exerciseType === 'gap-filling') {
@@ -313,13 +301,18 @@ export class PromptTemplateService {
         : template.phenomenaIntro,
     ];
 
-    // Add phenomena with optional hints
+    // Printed verb cues belong to one phenomenon and are distinct from private notes.
+    let lists = 0;
     config.phenomena.forEach((phenomenon) => {
       parts.push(
         `- ${phenomenon.description}${
           phenomenon.hint ? ` (${phenomenon.hint})` : ''
         }`
       );
+      if (phenomenon.infinitives?.length) {
+        lists++;
+        parts.push(`  ${template.infinitivesLabel}: ${phenomenon.infinitives.join(', ')}`);
+      }
     });
 
     // Add context if provided, otherwise use auto context
@@ -335,19 +328,30 @@ export class PromptTemplateService {
       parts.push('', template.dialogRequirement);
     }
 
-    // Add requirements, with the instances-per-phenomenon requirement
-    // (default "at least 3 to 4" or the teacher's exact count) before the
-    // final solutions requirement
+    parts.push('', exerciseGuidance(language, config.cefr, {
+      kind: 'grammar',
+      goal: config.goal,
+    }));
+
+    parts.push('', worksheetGuidance(language, true));
+
+    // Without an explicit count, a list fixes the number for its own phenomenon.
+    // Keep the solution requirement last.
     if (template.requirementsIntro) {
       parts.push('', template.requirementsIntro);
       const requirements = [...template.requirements];
-      const instancesLine = config.instancesPerPhenomenon
-        ? template.instancesRequirementExact.replaceAll(
-            '[COUNT]',
-            String(config.instancesPerPhenomenon)
-          )
-        : template.instancesRequirement;
-      requirements.splice(requirements.length - 1, 0, instancesLine);
+      if (lists) {
+        requirements.splice(1, 0, config.instancesPerPhenomenon ? template.listWithCount : template.listOnce);
+      }
+      if (config.instancesPerPhenomenon) {
+        requirements.splice(-1, 0, template.instancesRequirementExact.replaceAll(
+          '[COUNT]', String(config.instancesPerPhenomenon)
+        ));
+      } else if (lists < config.phenomena.length) {
+        requirements.splice(-1, 0,
+          lists ? template.instancesWithoutList : template.instancesRequirement
+        );
+      }
       requirements.forEach((req) => {
         parts.push(`- ${req.replace('[CEFR]', config.cefr)}`);
       });
@@ -366,7 +370,7 @@ export class PromptTemplateService {
 
     const parts: string[] = [];
     const localizedSourceType =
-      this.comprehensionSourceTypeTranslations[config.targetLanguage][
+      this.sourceTypeTranslations[config.targetLanguage][
         config.sourceType
       ];
 
@@ -386,6 +390,13 @@ export class PromptTemplateService {
         )
         .replace('[COMPREHENSION_SOURCE_TYPE]', localizedSourceType)
     );
+
+    parts.push(exerciseGuidance(config.targetLanguage, config.cefr, {
+      kind: 'reading',
+      goal: config.goal,
+      types: config.exercises,
+    }));
+    parts.push('', worksheetGuidance(config.targetLanguage, config.exercises.includes('gapped-summary')));
 
     // Add exercise type descriptions for the bot
     parts.push('\n' + template.formatInstructionsHeader);
@@ -439,12 +450,15 @@ export class PromptTemplateService {
       .replace('[CEFR]', config.cefr)
       .replace('[CLONE_SOURCE_TYPE]', localizedSourceType);
 
-    if (config.newContext) {
-      prompt += template.contextIntro + config.newContext + '\n';
+    const newContext = config.newContext?.trim();
+    if (newContext) {
+      prompt += template.contextIntro + newContext + '\n';
     } else {
       prompt += template.autoContextIntro + '\n';
     }
 
+    prompt += '\n' + exerciseGuidance(config.targetLanguage, config.cefr, { kind: 'clone' }) + '\n\n';
+    prompt += worksheetGuidance(config.targetLanguage, true) + '\n\n';
     prompt += template.requirementsIntro + '\n';
     const lengthRequirement = config.itemCount
       ? template.itemCountRequirement.replaceAll(
@@ -461,7 +475,10 @@ export class PromptTemplateService {
   }
 
   generateWordfieldPrompt(config: WordfieldPromptConfig): string {
-    return buildWordfieldPrompt(config);
+    const prompt = buildWordfieldPrompt(config);
+    return config.sourceType === 'topic'
+      ? prompt
+      : wordfieldSourceCheck(config.targetLanguage) + '\n\n' + prompt;
   }
 
   /** System prompt that makes a chatbot play a persona for the learners. */
@@ -470,6 +487,6 @@ export class PromptTemplateService {
   }
 
   generateKorrekturPrompt(config: KorrekturPromptConfig): string {
-    return buildKorrekturPrompt(config);
+    return correctionGuidance(config) + '\n\n' + buildKorrekturPrompt(config);
   }
 }

@@ -7,7 +7,7 @@
 
     <mat-card class="library-container">
         <mat-card-header>
-            <mat-card-title>Bibliothek</mat-card-title>
+            <mat-card-title role="heading" aria-level="1">Bibliothek</mat-card-title>
             <mat-card-subtitle>Verwalten Sie Ihre gespeicherten Prompts</mat-card-subtitle>
         </mat-card-header>
 
@@ -27,7 +27,7 @@
 
             <form [formGroup]="searchForm" (ngSubmit)="onSearch()">
                 <div class="search-fields">
-                    <mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
                         <mat-label>Kategorie</mat-label>
                         <mat-select formControlName="category">
                             <mat-option [value]="null">Alle Kategorien</mat-option>
@@ -39,7 +39,7 @@
                         </mat-select>
                     </mat-form-field>
 
-                    <mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
                         <mat-label>Zielsprache</mat-label>
                         <mat-select formControlName="targetLanguage">
                             <mat-option [value]="null">Alle Sprachen</mat-option>
@@ -51,7 +51,7 @@
                         </mat-select>
                     </mat-form-field>
 
-                    <mat-form-field>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
                         <mat-label>CEFR-Niveau</mat-label>
                         <mat-select formControlName="cefr">
                             <mat-option [value]="null">Alle Niveaus</mat-option>
@@ -64,7 +64,7 @@
                     </mat-form-field>
 
                     @if (collections().length > 0) {
-                        <mat-form-field>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
                             <mat-label>Sammlung</mat-label>
                             <mat-select formControlName="collection">
                                 <mat-option [value]="null">Alle Sammlungen</mat-option>
@@ -77,7 +77,7 @@
                         </mat-form-field>
                     }
 
-                    <mat-form-field class="search-field">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
                         <mat-label>Suche</mat-label>
                         <input matInput formControlName="searchTerm"
                             placeholder="Nach Name, Beschreibung oder Tags suchen...">
@@ -92,11 +92,11 @@
             </form>
 
             @if (filteredPrompts().length > 0) {
-                <div class="prompts-grid" auto-animate>
+                <div class="prompts-grid">
                     @for (prompt of filteredPrompts(); track prompt.id) {
-                        <div class="prompt-card">
+                        <div class="prompt-card" [class.viewing]="prompt.id === selectedPrompt()?.id">
                             <div class="prompt-header">
-                                <h3>{{ prompt.name }}</h3>
+                                <h2>{{ prompt.name }}</h2>
                                 <div class="prompt-meta">
                                     <span class="category">{{ getCategoryLabel(prompt.category) }}</span>
                                     <span class="language">{{ displayLanguage(prompt.targetLanguage) }}</span>
@@ -111,8 +111,8 @@
                             </div>
                             <p class="description">{{ prompt.description }}</p>
                             <div class="prompt-actions">
-                                <button mat-icon-button (click)="viewPrompt(prompt)" matTooltip="Anzeigen" aria-label="Prompt anzeigen">
-                                    <mat-icon>visibility</mat-icon>
+                                <button mat-button color="primary" (click)="viewPrompt(prompt)" aria-label="Prompt anzeigen">
+                                    <mat-icon>visibility</mat-icon>Anzeigen
                                 </button>
                                 @if (prompt.editorConfig) {
                                     <button mat-icon-button (click)="openInEditor(prompt)" matTooltip="Im Editor öffnen"
@@ -120,7 +120,7 @@
                                         <mat-icon>tune</mat-icon>
                                     </button>
                                 }
-                                <button mat-icon-button (click)="deletePrompt(prompt)" matTooltip="Löschen" aria-label="Prompt löschen">
+                                <button mat-icon-button [disabled]="saving()" (click)="deletePrompt(prompt)" matTooltip="Löschen" aria-label="Prompt löschen">
                                     <mat-icon>delete</mat-icon>
                                 </button>
                             </div>
@@ -128,28 +128,33 @@
                     }
                 </div>
             } @else {
-                <div class="empty-state">
+                <div class="empty-state" role="status">
                     <mat-icon>library_books</mat-icon>
-                    <h2>Keine Prompts gefunden</h2>
-                    <p>Erstellen Sie einen neuen Prompt oder passen Sie Ihre Suchkriterien an</p>
+                    <h2>{{ hasEntries() ? 'Keine passenden Prompts' : 'Ihre Bibliothek ist noch leer' }}</h2>
+                    @if (hasEntries()) {
+                        <p>Versuchen Sie einen anderen Suchbegriff oder setzen Sie die Filter zurück.</p>
+                    } @else {
+                        <p>Speichern Sie einen erstellten Prompt oder importieren Sie eine Sicherung.</p>
+                    }
                 </div>
             }
         </mat-card-content>
     </mat-card>
 
     <!-- Prompt Container -->
-    @if (selectedPrompt()) {
+    @if (selectedPrompt(); as selected) {
         <mat-card class="prompt-container" #promptViewer>
             <div class="button-group">
+                <h2>{{ selected.name }}</h2>
                 <button mat-button (click)="toggleEditMode()" [class.active]="isEditMode()"
                     [attr.aria-label]="isEditMode() ? 'Bearbeitungsmodus deaktivieren' : 'Bearbeitungsmodus aktivieren'">
                     <mat-icon>{{ isEditMode() ? 'visibility' : 'edit' }}</mat-icon>
                     <span class="button-text">{{ isEditMode() ? 'Anzeigen' : 'Bearbeiten' }}</span>
                 </button>
-                <button mat-button (click)="copyToClipboard(currentPromptText())"
-                    [class.success]="copySuccess()" [class.error]="copyError()"
+                <button mat-button (click)="clipboardService.copyWithFeedback(isEditMode() ? draft.value : selected.content)"
+                    [disabled]="isEditMode() && !draft.value.trim()"
                     [attr.aria-label]="'In die Zwischenablage kopieren'">
-                    <mat-icon>{{ copySuccess() ? 'check' : (copyError() ? 'error' : 'content_copy') }}</mat-icon>
+                    <mat-icon>content_copy</mat-icon>
                     <span class="button-text">Kopieren</span>
                 </button>
                 <button mat-icon-button (click)="closePrompt()" aria-label="Schließen">
@@ -159,11 +164,10 @@
             <mat-card-content>
                 <div class="prompt-text">
                     @if (!isEditMode()) {
-                        <pre>{{ editedPrompt() || selectedPrompt()?.content }}</pre>
+                        <pre [attr.lang]="getLanguageCode(selected.targetLanguage)">{{ selected.content }}</pre>
                     } @else {
-                        <textarea class="prompt-editor" [(ngModel)]="editablePrompt" rows="10"
-                            [placeholder]="selectedPrompt()?.content"
-                            [attr.lang]="getLanguageCode(selectedPrompt()?.targetLanguage)" [attr.spellcheck]="true">
+                        <textarea class="prompt-editor" [formControl]="draft" [readonly]="saving()" aria-label="Prompt bearbeiten" rows="10"
+                            [attr.lang]="getLanguageCode(selected.targetLanguage)" [attr.spellcheck]="true">
                         </textarea>
                     }
                 </div>

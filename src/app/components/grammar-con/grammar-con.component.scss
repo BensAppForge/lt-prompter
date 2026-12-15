@@ -1,348 +1,44 @@
-.page-container {
-  padding: var(--spacing-xl);
-  max-width: 800px;
-  margin: 0 auto;
+.phenomena-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: start;
+  gap: 16px;
+  .add-phenomenon-button { min-height: 54px; }
 }
 
-.back-button-container {
-  margin-bottom: var(--spacing-md);
+.phenomena-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  &:empty { margin: 0; }
 }
 
-.grammar-container {
-  width: 100%;
-  padding: var(--spacing-lg);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  color: var(--text-color);
+.phenomenon-item {
+  padding: 4px 16px 14px;
+  margin: 12px 0;
+  background: var(--prompt-background);
+  border-radius: 10px;
+  .count-error { color: var(--error-color); }
+}
 
-  mat-card-header {
-    margin-bottom: var(--spacing-lg);
+.phenomenon-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  margin: 0 -8px 6px 0;
+  .phenomenon-text { font-weight: 500; }
+  .phenomenon-hint { color: var(--text-secondary); font-style: italic; }
+  button { margin-left: auto; flex-shrink: 0; }
+}
 
-    mat-card-title {
-      font-size: 1.5rem;
-      margin-bottom: var(--spacing-xs);
-      color: var(--text-color);
-    }
-
-    mat-card-subtitle {
-      font-size: 1rem;
-      opacity: 0.8;
-      color: var(--text-secondary);
-    }
-  }
-
-  .form-row {
-    display: flex;
-    gap: var(--spacing-md);
-    margin-bottom: var(--spacing-lg);
-    align-items: flex-start;
-    flex-wrap: wrap;
-
-    mat-form-field {
-      flex: 1;
-
-      ::ng-deep {
-        .mat-mdc-form-field-subscript-wrapper {
-          color: var(--text-secondary);
-        }
-      }
-    }
-
-    &.context-row {
-      flex-direction: column;
-
-      .dialog-toggle {
-        margin-top: var(--spacing-lg);
-        padding: var(--spacing-sm) 0;
-        font-size: 0.9rem;
-        color: var(--text-color);
-
-        @media (max-width: 599px) {
-          margin-top: var(--spacing-xl);
-          border-top: 1px solid var(--border-color);
-          padding-top: var(--spacing-md);
-        }
-      }
-    }
-
-    &.phenomena-row {
-      flex-direction: column;
-
-      .phenomena-inputs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--spacing-md);
-        align-items: flex-start;
-
-        .phenomenon-input {
-          flex: 2;
-          min-width: 200px;
-        }
-
-        .hint-input {
-          flex: 2;
-          min-width: 200px;
-        }
-
-        .add-phenomenon-button {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: var(--spacing-xs);
-          height: 42px;
-          margin-top: 8px;
-          padding: 0 var(--spacing-md);
-          font-weight: 500;
-          transition: all var(--transition-fast);
-          box-shadow: var(--shadow-small);
-
-          mat-icon {
-            margin-right: 4px;
-          }
-
-          &:not(:disabled):hover {
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-medium);
-          }
-
-          &:disabled {
-            opacity: 0.7;
-          }
-
-          @media (max-width: 599px) {
-            width: 100%;
-            margin-top: var(--spacing-sm);
-            height: 48px;
-            font-size: 1rem;
-          }
-        }
-      }
-    }
-  }
-
-  .phenomena-list {
-    list-style: none;
-    padding: 0;
-    margin: var(--spacing-md) 0;
-    width: 100%;
-
-    .phenomenon-item {
-      display: flex;
-      align-items: center;
-      padding: var(--spacing-sm) var(--spacing-md);
-      margin: var(--spacing-xs) 0;
-      background-color: var(--surface-color);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      transition: all var(--transition-fast);
-      color: var(--text-color);
-
-      &:hover {
-        transform: translateX(4px);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-      }
-
-      .phenomenon-text {
-        flex: 1;
-        margin-right: var(--spacing-xs);
-        font-weight: 500;
-      }
-
-      .phenomenon-hint {
-        color: var(--text-secondary);
-        margin-right: var(--spacing-xs);
-        font-size: 0.9rem;
-        font-style: italic;
-      }
-
-      button {
-        opacity: 0;
-        transition: opacity var(--transition-fast),
-          transform var(--transition-fast);
-
-        &:hover {
-          transform: scale(1.1);
-        }
-      }
-
-      &:hover button {
-        opacity: 1;
-      }
-    }
-  }
-
-  .full-width {
-    width: 100%;
-  }
-
-  .button-container {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--spacing-lg);
-
-    button {
-      min-width: 150px;
-
-      mat-icon {
-        margin-right: var(--spacing-xs);
-      }
-    }
-  }
-
-  .prompt-controls {
-    display: flex;
-    gap: 1rem;
-    justify-content: flex-end;
-    margin: 1.5rem 0 0.5rem;
-
-    button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 120px;
-      padding: 0.25rem 1rem;
-      border-radius: 4px;
-      border: 1px solid var(--border-color);
-      color: var(--text-secondary);
-
-      mat-icon {
-        margin-right: 0.5rem;
-      }
-
-      span {
-        margin-left: 4px;
-      }
-
-      &.active {
-        color: var(--primary-color);
-        border-color: var(--primary-color);
-      }
-
-      &.copy-button {
-        &.success {
-          color: var(--success-color);
-          border-color: var(--success-color);
-        }
-
-        &.error {
-          color: var(--error-color);
-          border-color: var(--error-color);
-        }
-      }
-
-      @media (max-width: 599px) {
-        min-width: unset;
-        padding: 0.25rem 0.5rem;
-
-        span {
-          display: none;
-        }
-
-        mat-icon {
-          margin-right: 0;
-        }
-      }
-    }
-  }
-
-  .prompt-container {
-    margin-top: var(--spacing-xl);
-    position: relative;
-    background-color: var(--prompt-background);
-    border-radius: 4px;
-    padding: var(--spacing-lg);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-small);
-
-    .prompt-actions {
-      position: absolute;
-      top: var(--spacing-sm);
-      right: var(--spacing-sm);
-      display: flex;
-      gap: var(--spacing-xs);
-    }
-
-    .edit-button {
-      &.active {
-        color: var(--primary-color);
-      }
-    }
-
-    .prompt-content {
-      max-height: 400px;
-      overflow-y: auto;
-      padding-right: 2.5rem;
-      border: none;
-
-      @media (max-width: 599px) {
-        padding-right: 0.5rem;
-      }
-
-      pre {
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        margin: 0;
-        font-family: "Roboto Mono", monospace;
-        color: var(--text-color);
-        font-size: 0.9rem;
-
-        @media (max-width: 599px) {
-          padding-right: 0.5rem;
-        }
-      }
-
-      .prompt-editor {
-        width: 100%;
-        min-height: 200px;
-        font-family: "Roboto Mono", monospace;
-        padding: var(--spacing-sm);
-        background-color: rgba(0, 0, 0, 0.02);
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        resize: vertical;
-        font-size: 0.9rem;
-        color: var(--text-color);
-
-        &:focus {
-          outline: none;
-          border-color: var(--primary-color);
-        }
-      }
-    }
-
-    .copy-button {
-      &.success {
-        color: var(--success-color);
-      }
-
-      &.error {
-        color: var(--error-color);
-      }
-    }
-  }
-
-  @media (max-width: 600px) {
-    padding: var(--spacing-md);
-
-    .form-row:not(.context-row) {
-      flex-direction: column;
-      gap: 0;
-    }
-
-    .phenomena-row .phenomena-inputs {
-      flex-direction: column;
-
-      button {
-        align-self: flex-end;
-        margin-top: 0;
-      }
-    }
-
-    .phenomenon-item {
-      button {
-        opacity: 1;
-      }
-    }
+@media (max-width: 760px) {
+  .phenomena-inputs { grid-template-columns: 1fr; }
+  .phenomenon-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 8px;
+    button { grid-column: 2; grid-row: 1 / span 2; }
+    .phenomenon-hint { grid-column: 1; }
   }
 }

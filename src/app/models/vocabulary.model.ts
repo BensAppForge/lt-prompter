@@ -79,22 +79,18 @@ export type VocabularySourceType = 'image' | 'pdf' | 'docx';
 export const VOCABULARY_SOURCE_TYPES: {
   value: VocabularySourceType;
   label: string;
-  description: string;
 }[] = [
   {
     value: 'image',
     label: 'Screenshot / Bild',
-    description: 'Sie hängen das Bild im KI-Tool an die Nachricht an',
   },
   {
     value: 'pdf',
     label: 'PDF',
-    description: 'Sie hängen die PDF-Datei im KI-Tool an die Nachricht an',
   },
   {
     value: 'docx',
     label: 'Word-Dokument',
-    description: 'Sie hängen das Word-Dokument im KI-Tool an die Nachricht an',
   },
 ];
 

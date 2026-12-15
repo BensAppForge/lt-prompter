@@ -18,8 +18,9 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
-import { CloneSourceType, ClonePromptConfig } from '../../models/clone.model';
+import { ClonePromptConfig } from '../../models/clone.model';
+import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { PromptResultComponent } from '../shared/prompt-result.component';
 import { PromptTemplateService } from '../../services/prompt-template.service';
 import {
   BaseExerciseComponent,
@@ -31,6 +32,8 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
   selector: 'app-clone',
   standalone: true,
   imports: [
+    LanguageFieldsComponent,
+    PromptResultComponent,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
@@ -40,11 +43,9 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
     MatSnackBarModule,
     MatDialogModule,
     ReactiveFormsModule,
-    FormsModule,
     OutputFormatFieldComponent,
   ],
   templateUrl: './clone.component.html',
-  styleUrls: ['./clone.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CloneComponent extends BaseExerciseComponent {
@@ -59,7 +60,7 @@ export class CloneComponent extends BaseExerciseComponent {
       targetLanguage: ['', Validators.required],
       cefr: ['', Validators.required],
       sourceType: ['', Validators.required],
-      itemCount: [null, [Validators.min(1), Validators.max(50)]],
+      itemCount: [null, [Validators.min(1), Validators.max(50), Validators.pattern(/^\d+$/)]],
       newContext: [''],
       situationalContext: [''],
       situationalContextIsDialog: [false],

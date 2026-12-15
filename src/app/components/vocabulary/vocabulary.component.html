@@ -4,50 +4,18 @@
       <mat-icon>arrow_back</mat-icon>
     </button>
   </div>
-  <mat-card class="vocabulary-container">
+  <mat-card class="editor-card vocabulary-container">
     <mat-card-header>
-      <mat-card-title>Vokabelübung erstellen</mat-card-title>
-      <mat-card-subtitle>Wählen Sie einen oder mehrere Übungstypen aus</mat-card-subtitle>
+      <mat-card-title role="heading" aria-level="1">Vokabelübung erstellen</mat-card-title>
+      <mat-card-subtitle>Kombinieren Sie Übungstypen und wählen Sie eine Wortquelle.</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Zielsprache</mat-label>
-            <mat-select formControlName="targetLanguage" required>
-              @for (lang of languages; track lang) {
-                <mat-option [value]="lang">
-                  {{ displayLanguage(lang) }}
-                </mat-option>
-              }
-            </mat-select>
-            @if (form.get('targetLanguage')?.errors?.['required']) {
-              <mat-error>
-                Bitte wählen Sie eine Zielsprache aus
-              </mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>CEFR-Niveau</mat-label>
-            <mat-select formControlName="cefr" required>
-              @for (level of cefrLevels; track level) {
-                <mat-option [value]="level">
-                  {{ level }}
-                </mat-option>
-              }
-            </mat-select>
-            @if (form.get('cefr')?.errors?.['required']) {
-              <mat-error>
-                Bitte wählen Sie ein CEFR-Niveau aus
-              </mat-error>
-            }
-          </mat-form-field>
-        </div>
+        <app-language-fields />
 
         <div class="exercise-types-container">
-          <h3>Übungstypen (mindestens 1 auswählen)</h3>
+          <h2>Übungstypen <small>Mindestens einen auswählen</small></h2>
           <div class="exercise-types-grid">
             @for (type of exerciseTypes; track type.value) {
               <mat-checkbox
@@ -61,7 +29,7 @@
               </mat-checkbox>
             }
           </div>
-          @if (form.get('exerciseTypes')?.errors?.['required'] || form.get('exerciseTypes')?.errors?.['minlength']) {
+          @if (form.controls.exerciseTypes.dirty && form.controls.exerciseTypes.invalid) {
             <mat-error class="exercise-type-error">
               Bitte wählen Sie mindestens einen Übungstyp aus
             </mat-error>
@@ -69,7 +37,7 @@
         </div>
 
         @if (selectedExerciseTypes.length > 0) {
-          <div class="item-count-section" auto-animate>
+          <div class="item-count-section">
             <mat-slide-toggle
               [checked]="specifyCounts()"
               (change)="specifyCounts.set($event.checked)"
@@ -81,7 +49,7 @@
                 <div class="count-row">
                   <span class="count-label">{{ type.label }}</span>
                   <mat-slider min="2" max="10" step="1" discrete class="count-slider">
-                    <input matSliderThumb [value]="getCount(type.value)"
+                    <input matSliderThumb [attr.aria-label]="type.label" [value]="getCount(type.value)"
                       (valueChange)="onCountChange(type.value, $event)" />
                   </mat-slider>
                   <span class="count-value">{{ getCount(type.value) }}</span>
@@ -105,7 +73,7 @@
         }
 
         <div class="input-mode-container">
-          <h3>Wortquelle</h3>
+          <h2>Wortquelle</h2>
           <mat-button-toggle-group
             [value]="inputMode()"
             (change)="onInputModeChange($event.value)"
@@ -124,26 +92,27 @@
 
         @if (inputMode() === 'manual') {
           <div class="form-row">
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Wortliste (Erforderlich)</mat-label>
-              <div class="chip-list-container" auto-animate>
-                <mat-chip-grid #chipGrid aria-label="Wortauswahl" class="chip-list">
+            <mat-form-field subscriptSizing="dynamic" appearance="outline" class="full-width">
+              <mat-label>Wortliste</mat-label>
+              <div class="chip-list-container">
+                <mat-chip-grid #chipGrid aria-label="Wortauswahl" required class="chip-list">
                   @for (word of words.controls; track word; let i = $index) {
                     <mat-chip-row [removable]="true" (removed)="removeWord(i)">
                       {{ word.value }}
-                      <button matChipRemove aria-label="Wort entfernen">
+                      <button type="button" matChipRemove [attr.aria-label]="word.value + ' entfernen'">
                         <mat-icon>cancel</mat-icon>
                       </button>
                     </mat-chip-row>
                   }
                   <input matInput [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)"
-                    [attr.spellcheck]="true" autocomplete="off" #wordInput placeholder="Neues Wort..."
+                    [attr.spellcheck]="true" autocomplete="off" [formControl]="pendingWord" placeholder="Wörter eingeben oder einfügen"
                     [matChipInputFor]="chipGrid" [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                    (matChipInputTokenEnd)="addWordFromInput($event)"
+                    (matChipInputTokenEnd)="addWordFromInput()"
                     (paste)="onWordsPaste($event)">
                 </mat-chip-grid>
               </div>
-              @if (form.get('words')?.errors?.['required']) {
+              <mat-hint>Bestätigen Sie jedes Wort mit der Eingabetaste oder fügen Sie eine ganze Liste ein.</mat-hint>
+              @if (words.hasError('required') && !pendingWord.value.trim()) {
                 <mat-error>
                   Bitte fügen Sie mindestens ein Wort hinzu
                 </mat-error>
@@ -151,15 +120,15 @@
             </mat-form-field>
           </div>
         } @else {
-          <div class="file-source-container" auto-animate>
+          <div class="file-source-container">
             <p class="file-source-hint">
-              Wählen Sie aus, welche Art von Datei Sie im KI-Tool an die Nachricht anhängen werden.
-              Der generierte Prompt weist die KI an, die Vokabeln aus dieser Datei zu extrahieren.
+              Wählen Sie das Format Ihrer Wortliste. Die Datei hängen Sie später im KI-Tool an.
             </p>
             <div class="source-type-grid">
               @for (source of sourceTypes; track source.value) {
                 <button type="button" class="source-type-card"
                   [class.selected]="sourceType() === source.value"
+                  [attr.aria-pressed]="sourceType() === source.value"
                   (click)="onSourceTypeChange(source.value)">
                   <mat-icon class="source-icon">
                     @switch (source.value) {
@@ -168,10 +137,7 @@
                       @case ('docx') { description }
                     }
                   </mat-icon>
-                  <div class="source-text">
-                    <div class="source-label">{{ source.label }}</div>
-                    <div class="source-description">{{ source.description }}</div>
-                  </div>
+                  <span class="source-label">{{ source.label }}</span>
                 </button>
               }
             </div>
@@ -181,7 +147,7 @@
         <div class="form-row context-row">
           @if (showContextField()) {
             <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
-              <mat-label>Kontext (Optional)</mat-label>
+              <mat-label>Kontext (optional)</mat-label>
               <textarea matInput formControlName="situationalContext" rows="3"
                 placeholder="Beschreiben Sie eine spezifische Situation oder ein Thema für die Übung..."></textarea>
               <mat-hint>{{ contextHint() }}</mat-hint>
@@ -199,42 +165,14 @@
 
         <div class="button-container">
           <button mat-raised-button color="primary" type="submit" [disabled]="!canSubmit()">
-            Prompt generieren
+            <mat-icon>auto_awesome</mat-icon>Prompt generieren
           </button>
         </div>
       </form>
 
-      @if (generatedPrompt()) {
-        <div class="prompt-controls">
-          <button mat-button (click)="toggleEditMode()" class="edit-button" [class.active]="isEditMode()"
-            [attr.aria-label]="isEditMode() ? 'Bearbeitungsmodus deaktivieren' : 'Bearbeitungsmodus aktivieren'">
-            <mat-icon>{{ isEditMode() ? 'visibility' : 'edit' }}</mat-icon>
-            <span>{{ isEditMode() ? 'Anzeigen' : 'Bearbeiten' }}</span>
-          </button>
-          <button mat-button (click)="copyToClipboard(currentPromptText())" class="copy-button"
-            [class.success]="copySuccess()" [class.error]="copyError()"
-            [attr.aria-label]="'In die Zwischenablage kopieren'">
-            <mat-icon>{{ copySuccess() ? 'check' : (copyError() ? 'error' : 'content_copy') }}</mat-icon>
-            <span>Kopieren</span>
-          </button>
-          <button mat-button (click)="saveToLibrary()" class="save-button"
-            [disabled]="isSavedToLibrary() && !isEditMode()" [attr.aria-label]="'In Bibliothek speichern'">
-            <mat-icon>library_add</mat-icon>
-            <span>In Bibliothek speichern</span>
-          </button>
-        </div>
-
-        <div class="prompt-container" #promptContainer>
-          <div class="prompt-content">
-            @if (!isEditMode()) {
-              <pre>{{ displayedPrompt() }}</pre>
-            } @else {
-              <textarea class="prompt-editor" [(ngModel)]="editablePrompt" rows="10" [placeholder]="generatedPrompt()"
-                [attr.lang]="getLanguageCode(form.get('targetLanguage')?.value)" [attr.spellcheck]="true">
-              </textarea>
-            }
-          </div>
-        </div>
+      @if (result(); as output) {
+        <app-prompt-result [result]="output" [savedText]="savedText()" [saving]="saving()"
+          (save)="saveToLibrary($event)" />
       }
     </mat-card-content>
   </mat-card>

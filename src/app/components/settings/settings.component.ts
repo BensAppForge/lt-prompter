@@ -6,11 +6,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { SettingsService, ThemePreference } from '../../services/settings.service';
 import { LanguageService } from '../../services/language.service';
-import { CEFRLevel, Language } from '../../models/preferences.model';
+import { CEFR_LEVELS, LANGUAGES, CEFRLevel, Language } from '../../models/preferences.model';
 import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
 
 @Component({
@@ -23,7 +22,6 @@ import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
     MatRadioModule,
     MatFormFieldModule,
     MatSelectModule,
-    FormsModule,
     RouterModule
   ],
   template: `
@@ -36,7 +34,7 @@ import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
 
       <mat-card class="settings-container">
         <mat-card-header>
-          <mat-card-title>Einstellungen</mat-card-title>
+          <mat-card-title role="heading" aria-level="1">Einstellungen</mat-card-title>
           <mat-card-subtitle>Passen Sie das Erscheinungsbild und weitere Optionen an</mat-card-subtitle>
         </mat-card-header>
 
@@ -44,7 +42,7 @@ import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
           <section class="settings-section">
             <h2>Erscheinungsbild</h2>
             <div class="theme-options">
-              <mat-radio-group
+              <mat-radio-group aria-label="Erscheinungsbild"
                 [value]="settingsService.getSettings()().themePreference"
                 (change)="onThemeChange($event.value)"
                 class="theme-radio-group"
@@ -89,9 +87,9 @@ import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
               jederzeit geändert werden.
             </p>
             <div class="defaults-row">
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
                 <mat-label>Standard-Zielsprache</mat-label>
-                <mat-select
+                <mat-select placeholder="Keine Vorgabe"
                   [value]="settingsService.getSettings()().defaultTargetLanguage"
                   (selectionChange)="onDefaultLanguageChange($event.value)">
                   <mat-option [value]="null">Keine Vorgabe</mat-option>
@@ -101,9 +99,9 @@ import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
                 </mat-select>
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
                 <mat-label>Standard-Niveau (CEFR)</mat-label>
-                <mat-select
+                <mat-select placeholder="Keine Vorgabe"
                   [value]="settingsService.getSettings()().defaultCefr"
                   (selectionChange)="onDefaultCefrChange($event.value)">
                   <mat-option [value]="null">Keine Vorgabe</mat-option>
@@ -134,23 +132,8 @@ import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
     </div>
   `,
   styles: [`
-    .page-container {
-      padding: 20px;
-      max-width: 800px;
-      margin: 0 auto;
-      margin-bottom: 60px;
-    }
-
-    .back-button-container {
-      margin-bottom: 20px;
-    }
-
-    .settings-container {
-      background-color: var(--surface-color);
-    }
-
     .settings-section {
-      margin: 24px 0;
+      margin: 0 0 24px;
 
       h2 {
         color: var(--text-color);
@@ -213,7 +196,7 @@ import { OUTPUT_FORMATS, OutputFormat } from '../../models/output-format.model';
 
       mat-form-field {
         flex: 1;
-        min-width: 220px;
+        min-width: min(220px, 100%);
       }
 
       .output-format-default {
@@ -228,13 +211,8 @@ export class SettingsComponent {
   private readonly languageService = inject(LanguageService);
   ThemePreference = ThemePreference;
 
-  readonly languages: Language[] = ['English', 'español', 'français', 'italiano'];
-  readonly cefrLevels: CEFRLevel[] = [
-    'A1', 'A1+', 'A2', 'A2+',
-    'B1', 'B1+', 'B2', 'B2+',
-    'C1', 'C1+', 'C2',
-  ];
-
+  readonly languages = LANGUAGES;
+  readonly cefrLevels = CEFR_LEVELS;
   readonly outputFormats = OUTPUT_FORMATS;
 
   displayLanguage(language: Language): string {

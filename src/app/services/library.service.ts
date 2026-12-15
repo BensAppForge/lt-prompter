@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
-import { Observable, from, EMPTY } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { LibraryPrompt, PromptCategory } from '../models/library.model';
 import { Language, CEFRLevel } from '../models/preferences.model';
@@ -23,63 +23,56 @@ export class LibraryService {
   addPrompt(
     prompt: Omit<LibraryPrompt, 'id' | 'createdAt' | 'updatedAt' | 'lastUsed'>
   ): Observable<LibraryPrompt> {
+    const now = new Date();
     const newPrompt: Omit<LibraryPrompt, 'id'> = {
       ...prompt,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      lastUsed: new Date(),
+      createdAt: now,
+      updatedAt: now,
+      lastUsed: now,
     };
 
-    return from(this.db.add(this.storeName, newPrompt)).pipe(
-      map((id) => ({ ...newPrompt, id: id.toString() } as LibraryPrompt))
-    );
+    // ngx-indexed-db returns the inserted row, including its generated key.
+    return this.db.add(this.storeName, newPrompt);
   }
 
   updatePrompt(prompt: LibraryPrompt): Observable<LibraryPrompt> {
-    const updatedPrompt = {
+    return this.db.update(this.storeName, {
       ...prompt,
       updatedAt: new Date(),
-    };
-
-    return from(this.db.update(this.storeName, updatedPrompt)).pipe(
-      map(() => updatedPrompt)
-    );
+    });
   }
 
-  deletePrompt(id: string): Observable<void> {
-    return from(this.db.delete(this.storeName, id)).pipe(map(() => undefined));
+  deletePrompt(id: LibraryPrompt['id']): Observable<void> {
+    // delete() also reads back the entire store before the library refreshes.
+    return this.db.deleteByKey(this.storeName, id).pipe(map(() => undefined));
   }
 
-  getPrompt(id: string): Observable<LibraryPrompt | null> {
-    return from(this.db.getByKey(this.storeName, id)).pipe(
-      switchMap((prompt) => {
-        if (prompt) {
-          return this.updateLastUsed(id).pipe(
-            map(() => prompt as LibraryPrompt)
-          );
-        }
-        return from([null]);
+  getPrompt(id: LibraryPrompt['id']): Observable<LibraryPrompt | null> {
+    return this.db.getByKey<LibraryPrompt | undefined>(this.storeName, id).pipe(
+      switchMap(prompt => {
+        if (!prompt) return of(null);
+        // A failed timestamp update should not hide a readable prompt.
+        return this.db.update(this.storeName, { ...prompt, lastUsed: new Date() }).pipe(
+          catchError(() => of(prompt))
+        );
       })
     );
   }
 
   getAllPrompts(): Observable<LibraryPrompt[]> {
-    return from(this.db.getAll(this.storeName)).pipe(
-      map((prompts) => prompts as LibraryPrompt[])
-    );
+    return this.db.getAll<LibraryPrompt>(this.storeName);
   }
 
   /** Distinct collection names across all saved prompts, sorted. */
   getCollections(): Observable<string[]> {
-    return this.getAllPrompts().pipe(
-      map((prompts) =>
-        [...new Set(
-          prompts
-            .map((p) => p.collection)
-            .filter((c): c is string => !!c)
-        )].sort((a, b) => a.localeCompare(b, 'de'))
-      )
-    );
+    return this.getAllPrompts().pipe(map(prompts => this.collectionNames(prompts)));
+  }
+
+  collectionNames(prompts: LibraryPrompt[]): string[] {
+    const names = prompts
+      .map(prompt => prompt.collection)
+      .filter((name): name is string => typeof name === 'string' && !!name.trim());
+    return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'de'));
   }
 
   searchPrompts(query: SearchQuery): Observable<LibraryPrompt[]> {
@@ -110,24 +103,6 @@ export class LibraryService {
         matchesSearch
       );
     });
-  }
-
-  private updateLastUsed(id: string): Observable<void> {
-    return from(this.db.getByKey(this.storeName, id)).pipe(
-      switchMap((prompt) => {
-        if (prompt) {
-          const updatedPrompt = {
-            ...prompt,
-            lastUsed: new Date(),
-          };
-          return from(this.db.update(this.storeName, updatedPrompt)).pipe(
-            map(() => undefined)
-          );
-        }
-        return from([undefined]);
-      }),
-      catchError(() => EMPTY)
-    );
   }
 
   private matchesSearchTerm(

@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -16,46 +15,38 @@ import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { TextFieldModule } from '@angular/cdk/text-field';
 import {
   NonNullableFormBuilder,
   FormGroup,
-  FormArray,
+  FormControl,
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
+import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { PromptResultComponent } from '../shared/prompt-result.component';
 import { PromptTemplateService } from '../../services/prompt-template.service';
-import { AutoAnimateDirective } from '../../shared/directives/auto-animate.directive';
-import {
-  GrammarPromptConfig,
-  GrammarPhenomenon,
-} from '../../models/grammar.model';
+import { GRAMMAR_GOALS, GrammarGoal, GrammarPromptConfig } from '../../models/grammar.model';
 import {
   BaseExerciseComponent,
   SaveToLibraryData,
 } from '../shared/base-exercise.component';
 import { OutputFormatFieldComponent } from '../shared/output-format-field/output-format-field.component';
-import { Language, CEFRLevel } from '../../models/preferences.model';
-
-interface GrammarFormValue {
-  targetLanguage: Language;
-  cefr: CEFRLevel;
-  phenomena: PhenomenonForm[];
-  situationalContext: string;
-  situationalContextIsDialog: boolean;
-}
+import { Language, CEFRLevel, LANGUAGES, CEFR_LEVELS } from '../../models/preferences.model';
 
 interface PhenomenonForm {
-  description: string;
-  hint: string;
+  description: FormControl<string>;
+  hint: FormControl<string>;
+  infinitives: FormControl<string>;
 }
 
 @Component({
   selector: 'app-grammar-con',
   standalone: true,
   imports: [
+    LanguageFieldsComponent,
+    PromptResultComponent,
     ReactiveFormsModule,
-    FormsModule,
     OutputFormatFieldComponent,
     MatCardModule,
     MatButtonModule,
@@ -65,9 +56,9 @@ interface PhenomenonForm {
     MatSelectModule,
     MatSliderModule,
     MatSlideToggleModule,
-    AutoAnimateDirective,
     MatDialogModule,
     MatSnackBarModule,
+    TextFieldModule,
   ],
   templateUrl: './grammar-con.component.html',
   styleUrls: ['./grammar-con.component.scss'],
@@ -77,24 +68,20 @@ export class GrammarConComponent extends BaseExerciseComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly promptService = inject(PromptTemplateService);
 
-  // Grammar-con uses a copyStatus signal for 3-state visual feedback
-  private readonly _copyStatus = signal<'idle' | 'success' | 'error'>('idle');
-  readonly copyStatus = computed(() => this._copyStatus());
-
-  readonly form: FormGroup;
+  readonly goals = GRAMMAR_GOALS;
+  readonly draft = this.fb.group({ description: '', hint: '' });
+  readonly phenomena = this.fb.array<FormGroup<PhenomenonForm>>([]);
+  readonly form = this.fb.group({
+    targetLanguage: this.fb.control<Language | null>(null, Validators.required),
+    cefr: this.fb.control<CEFRLevel | null>(null, Validators.required),
+    goal: this.fb.control<GrammarGoal>('auto'),
+    phenomena: this.phenomena,
+    situationalContext: '',
+    situationalContextIsDialog: false,
+  });
 
   constructor() {
     super();
-    this.form = this.fb.group({
-      targetLanguage: ['', Validators.required],
-      cefr: ['', Validators.required],
-      phenomena: this.fb.array<PhenomenonForm>(
-        [],
-        [Validators.required, Validators.minLength(1)]
-      ),
-      situationalContext: [''],
-      situationalContextIsDialog: [false],
-    });
     const editorState = this.consumeEditorConfig();
     if (editorState) {
       this.applyEditorState(editorState);
@@ -118,35 +105,34 @@ export class GrammarConComponent extends BaseExerciseComponent {
       ? f['phenomena']
       : [];
     savedPhenomena.forEach((entry) => {
-      const p = (entry ?? {}) as Partial<PhenomenonForm>;
-      if (typeof p.description === 'string') {
+      const { description, hint, infinitives } = (entry ?? {}) as Record<string, unknown>;
+      if (typeof description === 'string') {
         this.addPhenomenon(
-          p.description,
-          typeof p.hint === 'string' ? p.hint : ''
+          description,
+          typeof hint === 'string' ? hint : '',
+          typeof infinitives === 'string' ? infinitives : ''
         );
       }
     });
     this.form.patchValue({
-      targetLanguage: f['targetLanguage'] ?? '',
-      cefr: f['cefr'] ?? '',
-      situationalContext: f['situationalContext'] ?? '',
-      situationalContextIsDialog: !!f['situationalContextIsDialog'],
+      targetLanguage: LANGUAGES.find(l => l === f['targetLanguage']) ?? null,
+      cefr: CEFR_LEVELS.find(l => l === f['cefr']) ?? null,
+      goal: this.goals.find(g => g.value === f['goal'])?.value ?? 'auto',
+      situationalContext: typeof f['situationalContext'] === 'string' ? f['situationalContext'] : '',
+      situationalContextIsDialog: f['situationalContextIsDialog'] === true,
     });
-    this.specifyInstances.set(!!state['specifyInstances']);
-    if (typeof state['instancesPerPhenomenon'] === 'number') {
-      this.instancesPerPhenomenon.set(state['instancesPerPhenomenon']);
+    const count = state['instancesPerPhenomenon'];
+    if (typeof count === 'number' && Number.isInteger(count) && count >= 2 && count <= 10) {
+      this.instancesPerPhenomenon.set(count);
+      this.specifyInstances.set(state['specifyInstances'] === true);
     }
-  }
-
-  get phenomena(): FormArray {
-    return this.form.get('phenomena') as FormArray;
   }
 
   // Optional exact number of instances per phenomenon
   readonly specifyInstances = signal(false);
   readonly instancesPerPhenomenon = signal(3);
 
-  addPhenomenon(description: string, hint: string = ''): void {
+  addPhenomenon(description: string, hint = '', infinitives = ''): void {
     const trimmedDescription = description.trim();
     if (!trimmedDescription) return;
 
@@ -154,73 +140,71 @@ export class GrammarConComponent extends BaseExerciseComponent {
       this.fb.group({
         description: [trimmedDescription, Validators.required],
         hint: [hint.trim()],
+        infinitives,
       })
     );
   }
 
-  /** Enter in the phenomenon/hint inputs adds the phenomenon instead of
-   * submitting the whole form. */
-  addPhenomenonFromInputs(
-    event: Event,
-    phenomenonInput: HTMLInputElement,
-    hintInput: HTMLInputElement
-  ): void {
-    event.preventDefault();
-    if (!phenomenonInput.value.trim()) return;
-    this.addPhenomenon(phenomenonInput.value, hintInput.value);
-    phenomenonInput.value = '';
-    hintInput.value = '';
-    phenomenonInput.focus();
+  addDraft(event?: Event): void {
+    event?.preventDefault();
+    const { description, hint } = this.draft.getRawValue();
+    if (!description.trim()) return;
+    this.addPhenomenon(description, hint);
+    this.draft.reset();
+  }
+
+  // Keep multi-word verbs, reflexive particles, apostrophes and deliberate repeats.
+  parseInfinitives(text: string): string[] {
+    return text.split(/[,;\t\r\n]+/).map(entry => entry.trim()).filter(Boolean);
+  }
+
+  canSubmit(): boolean {
+    const { description, hint } = this.draft.getRawValue();
+    if (!description.trim() && (hint.trim() || !this.phenomena.length)) return false;
+    return this.form.valid && (!this.specifyInstances() || this.phenomena.controls.every(
+      p => this.parseInfinitives(p.controls.infinitives.value).length <= this.instancesPerPhenomenon()
+    ));
   }
 
   removePhenomenon(index: number): void {
     this.phenomena.removeAt(index);
+    this.phenomena.markAsDirty();
   }
 
   onSubmit(): void {
-    if (this.form.valid) {
-      const formValue = this.form.getRawValue() as GrammarFormValue;
-      const config: GrammarPromptConfig = {
-        targetLanguage: formValue.targetLanguage!,
-        cefr: formValue.cefr!,
-        phenomena: formValue.phenomena.map((p: PhenomenonForm) => ({
-          description: p.description,
-          hint: p.hint || undefined,
-        })),
-        situationalContext: formValue.situationalContext,
-        situationalContextIsDialog: formValue.situationalContextIsDialog,
-        instancesPerPhenomenon: this.specifyInstances()
-          ? this.instancesPerPhenomenon()
-          : undefined,
-      };
+    if (!this.canSubmit()) return;
+    // Include a final typed phenomenon even if the teacher skipped “Hinzufügen”.
+    this.addDraft();
+    const formValue = this.form.getRawValue();
+    const config: GrammarPromptConfig = {
+      targetLanguage: formValue.targetLanguage!,
+      cefr: formValue.cefr!,
+      goal: formValue.goal,
+      phenomena: formValue.phenomena.map(p => ({
+        description: p.description,
+        hint: p.hint || undefined,
+        infinitives: this.parseInfinitives(p.infinitives),
+      })),
+      situationalContext: formValue.situationalContext,
+      situationalContextIsDialog: formValue.situationalContextIsDialog,
+      instancesPerPhenomenon: this.specifyInstances()
+        ? this.instancesPerPhenomenon()
+        : undefined,
+    };
 
-      const prompt = this.promptService.generateGrammarPrompt(
-        config,
-        formValue.targetLanguage
-      );
-      this.commitGeneratedPrompt(prompt, this.buildSaveData());
-    }
-  }
-
-  // Override copyToClipboard with signal-based 3-state feedback
-  private copyFeedbackTimer?: ReturnType<typeof setTimeout>;
-
-  override async copyToClipboard(text: string): Promise<void> {
-    clearTimeout(this.copyFeedbackTimer);
-    const success = await this.clipboardService.copy(text);
-    this._copyStatus.set(success ? 'success' : 'error');
-    this.copyFeedbackTimer = setTimeout(() => this._copyStatus.set('idle'), 2000);
+    const prompt = this.promptService.generateGrammarPrompt(config, config.targetLanguage);
+    this.commitGeneratedPrompt(prompt, this.buildSaveData());
   }
 
   private buildSaveData(): SaveToLibraryData {
-    const formValue = this.form.getRawValue() as GrammarFormValue;
+    const formValue = this.form.getRawValue();
     const phenomena = formValue.phenomena.map((p) => p.description).join(', ');
 
     return {
       category: 'grammar',
       editorConfig: { route: '/grammar', state: this.captureEditorState() },
-      targetLanguage: formValue.targetLanguage,
-      cefr: formValue.cefr,
+      targetLanguage: formValue.targetLanguage!,
+      cefr: formValue.cefr!,
       name: `Grammatik - ${phenomena}`,
       description: `Grammatikübung für ${formValue.targetLanguage} (${
         formValue.cefr

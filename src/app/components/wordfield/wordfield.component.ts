@@ -21,7 +21,6 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { FormsModule } from '@angular/forms';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { OutputFormat } from '../../models/output-format.model';
 import {
@@ -31,6 +30,8 @@ import {
   WordfieldOutputType,
   WORDFIELD_OUTPUT_TYPES,
 } from '../../models/wordfield.model';
+import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { PromptResultComponent } from '../shared/prompt-result.component';
 import { PromptTemplateService } from '../../services/prompt-template.service';
 import {
   BaseExerciseComponent,
@@ -42,6 +43,8 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
   selector: 'app-wordfield',
   standalone: true,
   imports: [
+    LanguageFieldsComponent,
+    PromptResultComponent,
     MatCardModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -54,11 +57,9 @@ import { OutputFormatFieldComponent } from '../shared/output-format-field/output
     MatSnackBarModule,
     MatDialogModule,
     ReactiveFormsModule,
-    FormsModule,
     OutputFormatFieldComponent,
   ],
   templateUrl: './wordfield.component.html',
-  styleUrls: ['./wordfield.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WordfieldComponent extends BaseExerciseComponent {
@@ -129,7 +130,7 @@ export class WordfieldComponent extends BaseExerciseComponent {
    * text, so a Word/PDF file is only offered for the table.
    */
   offersFileForCurrentOutput(): boolean {
-    return this.form.getRawValue().outputType !== 'markdown';
+    return this.form.controls['outputType'].value !== 'markdown';
   }
 
   protected override effectiveOutputFormat(): OutputFormat {
@@ -138,11 +139,11 @@ export class WordfieldComponent extends BaseExerciseComponent {
 
   /** Without a source the teacher describes the word field in a text field. */
   usesTopic(): boolean {
-    return this.form.getRawValue().sourceType === 'topic';
+    return this.form.controls['sourceType'].value === 'topic';
   }
 
   private topicText(): string {
-    const topic = this.form.getRawValue().topic;
+    const topic = this.form.controls['topic'].value;
     return typeof topic === 'string' ? topic.replace(/\s+/g, ' ').trim() : '';
   }
 

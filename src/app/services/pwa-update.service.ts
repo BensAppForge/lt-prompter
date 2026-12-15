@@ -19,7 +19,6 @@ export class PwaUpdateService {
    */
   initialize(): void {
     if (!this.swUpdate.isEnabled) {
-      console.log('Service Worker ist nicht aktiviert');
       return;
     }
 
@@ -36,10 +35,7 @@ export class PwaUpdateService {
         filter((event): event is VersionReadyEvent => event.type === 'VERSION_READY'),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((event) => {
-        console.log('Neue Version verfügbar:', event.latestVersion);
-        this.promptUserToUpdate();
-      });
+      .subscribe(() => this.promptUserToUpdate());
 
     // Behandle unrecoverable states (z.B. nach fehlgeschlagenen Updates)
     this.swUpdate.unrecoverable.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
@@ -71,9 +67,7 @@ export class PwaUpdateService {
     }
 
     try {
-      const updateFound = await this.swUpdate.checkForUpdate();
-      console.log('Update-Check durchgeführt, Update gefunden:', updateFound);
-      return updateFound;
+      return await this.swUpdate.checkForUpdate();
     } catch (error) {
       console.error('Fehler beim Update-Check:', error);
       return false;

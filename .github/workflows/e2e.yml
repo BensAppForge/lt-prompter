@@ -1,4 +1,4 @@
-name: E2E smoke tests
+name: Build and tests
 
 on:
   push:
@@ -17,5 +17,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Run unit tests in Chromium
+        run: |
+          export CHROME_BIN="$(node -p "require('@playwright/test').chromium.executablePath()")"
+          npm run test:ci
       - run: npm run e2e

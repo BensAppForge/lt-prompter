@@ -28,7 +28,12 @@
                 "glob": "**/*",
                 "input": "public"
               },
-              "src/assets"
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "/assets/",
+                "ignore": ["fonts/*.woff2"]
+              }
             ],
             "styles": ["src/styles/theme.scss"],
             "scripts": []
@@ -84,7 +89,12 @@
                 "glob": "**/*",
                 "input": "public"
               },
-              "src/assets"
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "/assets/",
+                "ignore": ["fonts/*.woff2"]
+              }
             ],
             "styles": ["src/styles/theme.scss"],
             "scripts": []

@@ -1,26 +1,18 @@
-import { Injectable, NgZone } from '@angular/core';
+import { afterNextRender, inject, Injectable, Injector } from '@angular/core';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class ScrollService {
-  constructor(private ngZone: NgZone) {}
+  private readonly injector = inject(Injector);
 
-  scrollToBottom(element: HTMLElement, offset: number = 0): void {
-    this.ngZone.runOutsideAngular(() => {
-      setTimeout(() => {
-        // Get the element's position relative to the viewport
-        const rect = element.getBoundingClientRect();
-        const absoluteTop = window.pageYOffset + rect.top;
-        
-        // Calculate target scroll position
-        const targetPosition = absoluteTop - offset;
-        
-        window.scrollTo({
-          top: targetPosition,
-          behavior: 'smooth'
-        });
-      }, 150); // Slightly longer delay to ensure content is rendered
-    });
+  /** Wait for Angular to create the target and use its CSS scroll margin. */
+  reveal(target: () => HTMLElement | undefined): void {
+    afterNextRender(() => {
+      const element = target();
+      if (!element?.isConnected) return;
+      element.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    }, { injector: this.injector });
   }
 }

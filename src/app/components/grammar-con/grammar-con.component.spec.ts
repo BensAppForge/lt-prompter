@@ -41,6 +41,30 @@ describe('GrammarConComponent', () => {
     expect(component.generatedPrompt()).toContain('B1');
   });
 
+  it('includes the last typed phenomenon exactly once and never drops a note without a topic', () => {
+    component.form.patchValue({ targetLanguage: 'English', cefr: 'B1' });
+    expect(component.canSubmit()).toBeFalse();
+    component.draft.setValue({ description: 'past simple', hint: 'regular verbs' });
+    component.onSubmit();
+    component.onSubmit();
+    expect(component.phenomena.length).toBe(1);
+    expect(component.generatedPrompt()).toContain('- past simple (regular verbs)');
+    component.draft.controls.hint.setValue('unassigned');
+    expect(component.canSubmit()).toBeFalse();
+  });
+
+  it('preserves the spelling, order and duplicates in a pasted list and blocks too few gaps', () => {
+    component.form.patchValue({ targetLanguage: 'français', cefr: 'B1' });
+    component.addPhenomenon('présent', 'pluriel', "  s’en aller, voir; être\tvoir\n s'asseoir ; ");
+    component.specifyInstances.set(true);
+    component.onSubmit();
+    expect(component.generatedPrompt()).toBe('');
+    component.instancesPerPhenomenon.set(5);
+    component.onSubmit();
+    expect(component.generatedPrompt()).toContain("s’en aller, voir, être, voir, s'asseoir");
+    expect(component.generatedPrompt()).toContain('exactement 5 occurrences');
+  });
+
   it('saves the settings the prompt was generated with, not later form changes', () => {
     // The component gets its own MatDialog through its MatDialogModule import
     const dialog = fixture.debugElement.injector.get(MatDialog);

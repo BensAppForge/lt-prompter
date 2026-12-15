@@ -16,6 +16,12 @@
     <section class="help-section">
         <h2>Funktionen</h2>
 
+        <h3>Lernziele und Niveau</h3>
+        <p>Bei Vokabeln, Grammatik, Textverständnis und beim Klonen erhält die KI zum gewählten Niveau konkrete
+            Hinweise zu Wortschatz, Satzbau und Verständnis. Der Prompt bittet die KI, Aufgaben vor der Ausgabe auf
+            Eindeutigkeit zu prüfen und die Lösungen abzugleichen. Prüfen Sie das Ergebnis auch selbst vor dem Einsatz
+            im Unterricht. Fehlt eine benötigte Quelle oder ist sie unleserlich, soll die KI bei Ihnen nachfragen.</p>
+
         <h3>Prompt-Bibliothek</h3>
         <p>Speichern Sie häufig verwendete Prompts in Ihrer persönlichen Bibliothek. Sie können Prompts mit Namen,
             Beschreibung, Tags und einer frei benennbaren Sammlung (z.B. "Klasse 8b" oder "Unit 3") versehen, um sie
@@ -39,9 +45,17 @@
             Sie direkt in das Wortfeld einfügen – sie werden automatisch in einzelne Wörter aufgeteilt.</p>
 
         <h3>Grammatikübung</h3>
-        <p>Erstellen Sie Übungen zu grammatischen Phänomenen wie Tempus, Modus oder spezifischen Strukturen. Die App
-            hilft Ihnen, den passenden Prompt für die gewünschte Grammatikübung zu formulieren. Optional legen Sie per
-            Schieberegler fest, wie viele Beispiele pro Phänomen die Übung enthalten soll (Standard: 3 bis 4).</p>
+        <p>Geben Sie das Phänomen und bei Bedarf einen Hinweis für die KI ein. Wählen Sie „Hinzufügen“.
+            Unter „Infinitive“ können Sie die Verben für dieses Phänomen eintragen, getrennt durch Kommas oder
+            Zeilenumbrüche. Auf dem Arbeitsblatt steht der Infinitiv direkt hinter der Lücke, etwa
+            „Io <code>________</code> (andare) a scuola.“ für die Lösung „vado“. Der Hinweis für die KI bleibt privat.</p>
+        <p>Jeder Eintrag ergibt eine Lücke. Ohne Liste sind drei bis vier Beispiele vorgesehen.
+            Mit dem Schieberegler können Sie für alle Phänomene dieselbe Anzahl festlegen.
+            Reicht eine Liste dafür nicht aus, beginnt die KI wieder beim ersten Verb. Die Anzahl muss
+            mindestens so groß sein wie die längste Liste.</p>
+        <p>Unter „Lernziel“ können Sie die Formenbildung oder die Wahl der passenden Form im Kontext in den
+            Mittelpunkt stellen. So können Sie etwa zuerst die Bildung des passato prossimo und später die Wahl
+            zwischen passato prossimo und imperfetto üben. Ohne Auswahl leitet die KI das Ziel aus Ihren Angaben ab.</p>
 
         <h3>Textverständnis</h3>
         <p>Generieren Sie Übungen zum Textverständnis mit den Fragetypen Richtig/Falsch, Multiple-Choice, Zuordnung und
@@ -50,6 +64,9 @@
             Übungstyp erstellt werden sollen (z.B. 4 Richtig-Falsch-Aussagen und 6 Multiple-Choice-Fragen) – eine
             Zusammenfassung zeigt dabei die Gesamtzahl und das prozentuale Verhältnis der Übungstypen. Beachten Sie,
             dass KI-Modelle sich in der Regel, aber nicht garantiert, exakt an diese Vorgaben halten.</p>
+        <p>Mit „Lesefokus“ wählen Sie, ob die Lernenden den Text als Ganzes verstehen, einzelne Informationen
+            gezielt finden oder Zusammenhänge im Detail erschließen sollen. Die Voreinstellung kombiniert passende
+            Leseziele. Die gewählten Aufgabentypen bleiben dabei erhalten.</p>
 
         <h3>Übung klonen</h3>
         <p>Nutzen Sie bestehende Übungen als Vorlage, um ähnliche Übungen zu erstellen. Diese Funktion ist besonders
@@ -94,6 +111,10 @@
             Sie hinterlegen ihn als Anweisung in einem Chatbot, den Sie in Ihrer Schul-KI für die Klasse einrichten.</p>
 
         <h3>Ausgabe als Datei</h3>
+        <p>Für Arbeitsblätter fordert der Prompt A4, Aptos oder Arial und kursiv gesetzte Arbeitsanweisungen
+            an. Wo die Klasse von Hand schreibt, gilt doppelter Zeilenabstand (2,0). Pro Zeichen der einzusetzenden
+            Lösung sind zwei Unterstriche vorgesehen. Hinweise in Klammern zählen nicht mit. In Tabellen bleibt die
+            Antwortzelle leer und der Rahmen dient als Schreiblinie.</p>
         <p>In den Editoren für Vokabeln, Grammatik, Textverständnis, Klonübungen und Wortfelder (Tabelle) wählen Sie
             unter "Ausgabe als Datei", ob der Prompt eine fertige Word-Datei, eine PDF-Datei oder beides anfordern
             soll. Nicht jedes KI-Tool kann Dateien erstellen; der Prompt bittet in diesem Fall ersatzweise um
@@ -103,7 +124,7 @@
     <section class="help-section">
         <h2>Benutzung</h2>
         <ol>
-            <li>Wählen Sie die gewünschte Funktion auf dem Dashboard aus.</li>
+            <li>Wählen Sie auf der Startseite die gewünschte Aufgabe aus.</li>
             <li>Füllen Sie die erforderlichen Felder aus (Text, Vokabeln, grammatische Strukturen etc.).</li>
             <li>Passen Sie die Optionen nach Bedarf an.</li>
             <li>Generieren Sie den Prompt mit dem entsprechenden Button.</li>
@@ -130,8 +151,7 @@
         <h2>Häufig gestellte Fragen</h2>
 
         <h3>Mit welchen KI-Tools funktioniert LT Prompter?</h3>
-        <p>Die generierten Prompts sind für die meisten gängigen KI-Tools wie ChatGPT, Claude, Bard und ähnliche Modelle
-            optimiert.</p>
+        <p>Kopieren Sie den Prompt in ein KI-Tool Ihrer Wahl. Wenn Sie mit einer Datei arbeiten, hängen Sie sie dort an. Welche Dateiformate und Ausgaben unterstützt werden, hängt vom jeweiligen KI-Tool ab.</p>
 
         <h3>Kann ich meine Prompts speichern?</h3>
         <p>Ja, Sie können Ihre Prompts in der Bibliothek speichern und mit Namen, Beschreibung und Tags versehen. Die
@@ -139,8 +159,7 @@
             können Sie Prompts auch in der Zwischenablage speichern.</p>
 
         <h3>Funktioniert die App offline?</h3>
-        <p>Ja, LT Prompter funktioniert auch offline. Allerdings benötigen Sie eine Internetverbindung, um die
-            generierten Prompts mit KI-Tools zu verwenden.</p>
+        <p>Lassen Sie die App beim ersten Aufruf online, bis alle Bestandteile geladen sind. Danach können Sie auch offline Prompts erstellen und Ihre Bibliothek verwenden. Für die meisten KI-Tools benötigen Sie eine Internetverbindung.</p>
     </section>
 
     <section class="help-section">

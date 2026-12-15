@@ -7,7 +7,7 @@ import {
 import {
   AbstractControl,
   FormGroup,
-  FormsModule,
+
   NonNullableFormBuilder,
   ReactiveFormsModule,
   ValidationErrors,
@@ -25,7 +25,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 
-import { Language } from '../../models/preferences.model';
+import { CEFR_LEVELS, CEFRLevel, LANGUAGES, Language } from '../../models/preferences.model';
 import {
   PERSONA_CONVERSATION_STYLES,
   PERSONA_ERROR_HANDLING,
@@ -37,6 +37,8 @@ import {
   PersonaPromptConfig,
   PersonaType,
 } from '../../models/persona.model';
+import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { PromptResultComponent } from '../shared/prompt-result.component';
 import { PromptTemplateService } from '../../services/prompt-template.service';
 import { personaPromptTemplates } from '../../templates/persona-prompts';
 import {
@@ -72,6 +74,8 @@ function notBlank(control: AbstractControl): ValidationErrors | null {
   selector: 'app-persona',
   standalone: true,
   imports: [
+    LanguageFieldsComponent,
+    PromptResultComponent,
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
@@ -84,7 +88,6 @@ function notBlank(control: AbstractControl): ValidationErrors | null {
     MatSliderModule,
     MatSnackBarModule,
     ReactiveFormsModule,
-    FormsModule,
   ],
   templateUrl: './persona.component.html',
   styleUrls: ['./persona.component.scss'],
@@ -142,7 +145,7 @@ export class PersonaComponent extends BaseExerciseComponent {
   // --- Template helpers ---
 
   private get selectedType() {
-    const type = this.form.getRawValue().personaType;
+    const type = this.form.controls['personaType'].value;
     return this.personaTypes.find((t) => t.value === type) ?? PERSONA_TYPES[0];
   }
 
@@ -155,13 +158,13 @@ export class PersonaComponent extends BaseExerciseComponent {
   }
 
   conversationStyleHint(): string {
-    const style = this.form.getRawValue().conversationStyle;
+    const style = this.form.controls['conversationStyle'].value;
     return this.conversationStyles.find((s) => s.value === style)?.hint ?? '';
   }
 
   /** Passato remoto / passé simple, or null for the other languages. */
   literaryTense(): { tense: string; instead: string } | null {
-    const language = this.form.getRawValue().targetLanguage as Language | '';
+    const language = this.form.controls['targetLanguage'].value as Language | '';
     return (language && PERSONA_LITERARY_TENSE[language]) || null;
   }
 
@@ -172,7 +175,7 @@ export class PersonaComponent extends BaseExerciseComponent {
 
   /** Default stop word of the target language, once a language is set. */
   defaultStopWord(): string | null {
-    const language = this.form.getRawValue().targetLanguage as Language | '';
+    const language = this.form.controls['targetLanguage'].value as Language | '';
     return language ? personaPromptTemplates[language].stopWord : null;
   }
 
@@ -181,7 +184,7 @@ export class PersonaComponent extends BaseExerciseComponent {
    * teacher's own, or the language default when there is a closing part.
    */
   stopWord(): string | null {
-    const own = (this.form.getRawValue().stopWord as string)
+    const own = (this.form.controls['stopWord'].value as string)
       .replace(/\s+/g, ' ')
       .trim();
     if (own) return own;
@@ -207,10 +210,10 @@ export class PersonaComponent extends BaseExerciseComponent {
     ) as Record<string, unknown>;
     const patch: Record<string, unknown> = {};
 
-    if (this.languages.includes(saved['targetLanguage'] as never)) {
+    if (LANGUAGES.includes(saved['targetLanguage'] as Language)) {
       patch['targetLanguage'] = saved['targetLanguage'];
     }
-    if (this.cefrLevels.includes(saved['cefr'] as never)) {
+    if (CEFR_LEVELS.includes(saved['cefr'] as CEFRLevel)) {
       patch['cefr'] = saved['cefr'];
     }
     const oneOf = (key: string, options: readonly { value: string }[]) => {

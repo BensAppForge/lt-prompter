@@ -41,3 +41,14 @@
     margin: 8px 0 0;
   }
 }
+
+@media (max-width: 540px) {
+  .item-count-section .count-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    margin-top: 12px;
+    .count-label { min-width: 0; }
+    .count-slider { grid-area: 2 / 1 / 3 / -1; }
+  }
+}

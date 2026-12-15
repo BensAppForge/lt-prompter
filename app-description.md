@@ -1,56 +1,37 @@
-# Language Teacher Prompter (LT-Prompter)
+# LT Prompter für den Fremdsprachenunterricht
 
-Language Teacher Prompter (lt-prompter) is a Progressive Web App (PWA) designed to assist language teachers in creating AI-generated prompts for various language learning exercises. The app provides an intuitive interface for building prompts tailored to vocabulary, grammar, listening comprehension, and reading comprehension tasks. By leveraging pre-built, customizable templates, teachers can quickly generate effective learning materials without being experts in AI prompt engineering.
+Mit LT Prompter formulieren Sie Arbeitsaufträge für ein KI-Tool. Sie wählen die Zielsprache, das Sprachniveau und die gewünschten Aufgaben. Die App erstellt daraus einen Prompt, den Sie vor dem Kopieren bearbeiten können.
 
-Key Features:
+## Vom Unterrichtsziel zum Prompt
 
-1. **Vocabulary Exercises:**
+| Editor | Was Sie festlegen |
+| --- | --- |
+| Vokabelübung | Eigene Wortliste oder Datei als Grundlage, Übungstypen und Kontext |
+| Grammatikübung | Grammatische Phänomene mit eigenen Infinitivlisten, Kontext und Lernziel |
+| Textverständnis | Mindestens zwei Aufgabentypen, auf Wunsch mit genauer Anzahl und einem Fokus auf globales, selektives oder detailliertes Lesen |
+| Übung klonen | Vorlage für eine neue Übungsvariante und bei Bedarf eine andere Aufgabenzahl |
+| Wortfelder | Thema oder Quelle und Darstellung als Tabelle oder Mindmap in Markdown |
+| Korrektur | Ausführliche Korrektur oder eine reduzierte Übungsseite mit Hinweisen für Lernende |
+| Persona-Chat | Gesprächsrolle, Themen, Gesprächsziel und Regeln für den Abschluss |
 
-   - Create exercises such as gap filling, using words in context, matching exercises, multiple-choice questions, and free-answer exercises where students provide example sentences.
-   - Teachers can enter their own list of words or let the app suggest relevant words based on a specific topic.
+1. Öffnen Sie einen Editor und wählen Sie Englisch, Französisch, Italienisch oder Spanisch sowie das CEFR-Niveau. Unter **Einstellungen** können Sie Vorgaben für neue Prompts speichern.
+2. Füllen Sie die Felder aus und wählen Sie **Prompt generieren**. Prüfen Sie den Text und passen Sie ihn bei Bedarf über **Bearbeiten** an.
+3. Wählen Sie **Kopieren** und fügen Sie den Prompt in Ihr KI-Tool ein. Hängen Sie dort die ausgewählte Quelldatei an oder ergänzen Sie den Ausgangstext. Die Dateiauswahl in LT Prompter beschreibt der KI, welche Quelle sie erwarten soll.
+4. Prüfen Sie das Ergebnis vor dem Einsatz im Unterricht. Falls der Editor **Ausgabe als Datei** anbietet, können Sie eine Word-Datei, ein PDF oder beides anfordern. Die Dateierstellung hängt vom verwendeten KI-Tool ab.
 
-2. **Grammar Exercises:**
+Die Felder **Lernziel** und **Lesefokus** sind optional. In der Voreinstellung richtet sich das Lernziel nach den gewählten grammatischen Phänomenen. Beim Lesen kombiniert die KI passende Leseziele. Für Vokabeln, Grammatik, Textverständnis und das Klonen enthält der Prompt außerdem Hinweise zum ausgewählten Niveau und zur Prüfung der Aufgaben auf Eindeutigkeit.
 
-   - Generate grammar gap-filling exercises by either uploading an existing exercise (as text, file, or image) or specifying a grammar topic and context.
+Nach dem Hinzufügen eines Phänomens können Sie unter **Infinitive** die gewünschten Verben angeben. Trennen Sie die Einträge durch Kommas oder Zeilenumbrüche. Zu jedem Eintrag entsteht eine Lücke mit dem Infinitiv direkt dahinter in Klammern. Das Feld **Hinweis für die KI** ist für Ihre Anweisungen bestimmt. Wählen Sie mehr Beispiele als Einträge, beginnt die Liste wieder von vorn.
 
-3. **Listening Comprehension:**
+Auf Arbeitsblättern sind für handschriftliche Antworten doppelter Zeilenabstand (2,0) und zwei Unterstriche pro Zeichen der einzusetzenden Lösung vorgesehen. In Tabellen dient der Zellrahmen als Schreiblinie.
 
-   - Design listening exercises like true/false questions, multiple-choice questions, and gap-filling activities.
-   - Teachers can choose to include one or a combination of these exercise types.
-   - Upload an audio file or a transcript, and the app will create prompts based on the provided source.
+## Prompts wiederverwenden
 
-4. **Reading Comprehension:**
+Über **Speichern** legen Sie einen Prompt mit einem Namen in der Bibliothek ab. Mit Tags und Sammlungen wie „Klasse 8b“ finden Sie ihn später leichter wieder.
 
-   - Develop reading comprehension exercises such as true/false questions with line references, multiple-choice questions, and gap-filling activities.
-   - Teachers can upload a text or a text file, and the app will generate appropriate prompts.
+- **Anzeigen** öffnet den gespeicherten Wortlaut einschließlich Ihrer Textänderungen.
+- **Im Editor öffnen** stellt die Einstellungen der ursprünglichen Generierung wieder her, sofern sie mitgespeichert wurden. Wenn Sie neu generieren, werden manuelle Änderungen am Wortlaut nicht übernommen.
 
-5. **Language and CEFR Level Selection:**
+Die Bibliothek bleibt im jeweiligen Browser auf diesem Gerät. Sichern Sie sie vor einem Gerätewechsel oder dem Löschen von Browserdaten mit **Exportieren**. Über **Importieren** lesen Sie die JSON-Datei wieder ein. Bereits vorhandene Einträge werden übersprungen.
 
-   - For every prompt, teachers must select the target language (English, French, Italian, Spanish) and the appropriate CEFR level (A1-C2).
-   - The app remembers the last selected language and level for convenience, but these can be easily changed for each new prompt.
-
-6. **Template Management:**
-
-   - Teachers can view, edit, and save prompt templates for frequently used exercise structures.
-   - Templates can be customized and reused, saving time in lesson preparation.
-
-7. **User Preferences:**
-
-   - Preferences, such as the last used language and CEFR level, are saved automatically to make the app more efficient for repeated use.
-
-8. **Simple Navigation:**
-
-   - The app features an easy-to-use sidebar menu with options to create new prompts, manage templates, adjust preferences, and access help resources.
-
-9. **Light and Dark Mode:**
-   - Users can switch between light and dark themes for comfortable use in different lighting conditions.
-
-The app is hosted on Netlify and designed to be simple, efficient, and user-friendly, with minimal onboarding integrated into the sidebar menu.
-
-## Tech Stack
-
-- Framework: Angular with Angular Material for UI components.
-- Storage: IndexedDB for storing user preferences and prompt templates, with potential migration to Supabase for cloud syncing in the future.
-- UI: Angular Material for a consistent, responsive design with light and dark mode support.
-- Deployment: Netlify for hosting and continuous deployment.
-- PWA: Service workers for offline functionality and app-like experience.
+Nach dem ersten vollständigen Laden und Zwischenspeichern der App können Sie auch offline Prompts entwerfen und die Bibliothek nutzen. Für die Verarbeitung im KI-Tool gelten dessen eigene Voraussetzungen.
