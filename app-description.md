@@ -31,7 +31,10 @@ Auf Arbeitsblättern sind für handschriftliche Antworten doppelter Zeilenabstan
 
 Für beide Editoren können Sie ein Thema, eine eigene Liste oder eine Quelle im KI-Tool wählen. Das KI-Tool soll eine Datei liefern. Gibt es einen Codeblock aus, kopieren Sie nur den Inhalt.
 
+Unter dem fertigen Prompt und in der Bibliothek führt das App-Symbol direkt zur passenden App. Beim Kopieren wird nur der Prompt übernommen.
+
 - In [BAF Maps](https://baf-maps.netlify.app/) wählen Sie **Datei importieren** für `mindmap.md` oder **Markdown einfügen**. Die Mindmap können Sie bearbeiten und als PDF oder Bild teilen. Für ein Sachthema wie Gewaltenteilung lassen sich die Hauptäste Legislative, Exekutive und Judikative vorgeben.
+  Das zentrale Thema ist die einzige Überschrift mit einer Raute, etwa `# Gewaltenteilung`. Darauf folgen die Hauptäste mit zwei Rauten. Lassen Sie einen zusätzlichen Dateititel wie `# mindmap` beim Einfügen weg.
 - Öffnen Sie in [Puzzle Maker](https://puzzmaker.netlify.app/) ein neues Rätsel der gewählten Art und ziehen Sie `puzzle.md` hinein. Alternativ nutzen Sie **Liste einfügen**. Mit **Erstellen** erzeugen Sie das Gitter zum Ausdrucken oder zum Spielen im Browser.
 
 ## Prompts wiederverwenden

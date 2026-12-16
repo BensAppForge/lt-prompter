@@ -1,8 +1,14 @@
 import { CEFRLevel, MaterialLanguage } from './preferences.model';
 
 export const MARKDOWN_TARGETS = {
-  mindmap: { name: 'BAF Maps', url: 'https://baf-maps.netlify.app/', file: 'mindmap.md' },
-  puzzle: { name: 'Puzzle Maker', url: 'https://puzzmaker.netlify.app/', file: 'puzzle.md' },
+  mindmap: {
+    name: 'BAF Maps', url: 'https://baf-maps.netlify.app/', editorPath: '',
+    file: 'mindmap.md', icon: 'assets/apps/baf-maps.svg',
+  },
+  puzzle: {
+    name: 'Puzzle Maker', url: 'https://puzzmaker.netlify.app/', editorPath: '#/make',
+    file: 'puzzle.md', icon: 'assets/apps/puzzle-maker.svg',
+  },
 } as const;
 export type MarkdownEditor = keyof typeof MARKDOWN_TARGETS;
 

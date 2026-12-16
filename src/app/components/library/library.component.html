@@ -171,6 +171,9 @@
                         </textarea>
                     }
                 </div>
+                @if (selected.category === 'mindmap' || selected.category === 'puzzle') {
+                    <app-markdown-link [editor]="selected.category" />
+                }
             </mat-card-content>
         </mat-card>
     }

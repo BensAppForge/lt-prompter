@@ -48,6 +48,7 @@ import {
 } from '../../models/preferences.model';
 import { ScrollService } from '../../shared/services/scroll.service';
 import { ConfirmDialogComponent } from '../shared/confirm-dialog/confirm-dialog.component';
+import { MarkdownLinkComponent } from '../shared/markdown-link.component';
 
 @Component({
   selector: 'app-library',
@@ -62,6 +63,7 @@ import { ConfirmDialogComponent } from '../shared/confirm-dialog/confirm-dialog.
     MatDialogModule,
     MatSnackBarModule,
     MatTooltipModule,
+    MarkdownLinkComponent,
     ReactiveFormsModule,
   ],
   templateUrl: './library.component.html',

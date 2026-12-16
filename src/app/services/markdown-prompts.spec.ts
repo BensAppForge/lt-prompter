@@ -26,6 +26,7 @@ describe('Markdown editors', () => {
           });
           for (const text of [map, crossword, search]) {
             expect(text).not.toMatch(/undefined|\bnull\b|\[[A-Z_]{3,}\]/);
+            expect(text).not.toMatch(/BAF Maps|Puzzle Maker|netlify\.app|https?:\/\//i);
             expect(text).toContain('UTF-8');
             expect(text.includes('Schule & Sport')).toBe(kind === 'topic');
             expect(text.includes('caffè\n- au revoir\n- s’en aller')).toBe(kind === 'list');
@@ -33,13 +34,13 @@ describe('Markdown editors', () => {
             expect(text.includes('PDF')).toBe(kind === 'pdf');
             if (cefr) expect(text).toContain(cefr);
           }
-          expect(map).toContain('BAF Maps (https://baf-maps.netlify.app/)');
           expect(map).toContain('mindmap.md');
+          expect(map.match(/^# .+$/gm) ?? []).toEqual(kind === 'topic' ? ['# Schule & Sport'] : []);
           expect(map).toContain('## A & B\n## C');
           expect(map).not.toContain('puzzle.md');
           for (const puzzle of [crossword, search]) {
-            expect(puzzle).toContain('Puzzle Maker (https://puzzmaker.netlify.app/)');
             expect(puzzle).toContain('puzzle.md');
+            expect(puzzle).not.toMatch(/^# /m);
             expect(puzzle).not.toContain('## ');
           }
           expect(crossword).not.toEqual(search);
@@ -47,6 +48,19 @@ describe('Markdown editors', () => {
       }
     });
   }
+
+  it('uses the Italian topic as the only H1 and keeps the filename out of the outline', () => {
+    const prompt = service.generateMindmapPrompt({
+      targetLanguage: 'italiano', cefr: 'B2', mode: 'vocabulary',
+      source: { kind: 'topic', topic: ' Inclusione ' }, branches: [], translations: false,
+      focus: 'Vita quotidiana e scuola',
+    });
+    expect(prompt.match(/^# .+$/gm)).toEqual(['# Inclusione']);
+    expect(prompt).toContain('La seconda riga deve iniziare con “## ”');
+    expect(prompt).toContain('almeno una voce');
+    expect(prompt).toContain('UTF-8 scaricabile chiamato “mindmap.md”');
+    expect(prompt).not.toMatch(/BAF Maps|# Titolo|# mindmap/);
+  });
 
   it('uses the teacher’s words literally, keeps German glosses out of subject maps and counts only entries', () => {
     const base = {

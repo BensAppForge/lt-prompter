@@ -21,6 +21,7 @@ import { CEFR_LEVELS, CEFRLevel, MATERIAL_LANGUAGES, MaterialLanguage } from '..
 import { PromptTemplateService } from '../../services/prompt-template.service';
 import { BaseExerciseComponent } from '../shared/base-exercise.component';
 import { LanguageFieldsComponent } from '../shared/language-fields.component';
+import { MarkdownLinkComponent } from '../shared/markdown-link.component';
 import { PromptResultComponent } from '../shared/prompt-result.component';
 
 function splitLines(raw: string, separator: RegExp): string[] {
@@ -33,7 +34,7 @@ function splitLines(raw: string, separator: RegExp): string[] {
   imports: [
     ReactiveFormsModule, MatButtonModule, MatButtonToggleModule, MatCardModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
-    LanguageFieldsComponent, PromptResultComponent, TextFieldModule,
+    LanguageFieldsComponent, MarkdownLinkComponent, PromptResultComponent, TextFieldModule,
   ],
   templateUrl: './markdown-editor.component.html',
   styleUrl: './markdown-editor.component.scss',

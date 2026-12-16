@@ -6,6 +6,7 @@ interface MarkdownInstructions {
   role: string;
   level: string;
   topic: string;
+  mapTitle: string;
   focus: string;
   list: string;
   attachments: Record<Attachment, string>;
@@ -17,9 +18,10 @@ interface MarkdownInstructions {
 
 const instructions: Record<MaterialLanguage, MarkdownInstructions> = {
   Deutsch: {
-    role: 'Du bist Lehrkraft. Erstelle auf Deutsch Material für meine Klasse zum Import in [APP] ([URL]).',
+    role: 'Du bist Lehrkraft. Erstelle auf Deutsch Material für meine Klasse.',
     level: 'Passe Wortwahl und Komplexität an das Niveau [CEFR] (GER) an.',
     topic: 'Thema',
+    mapTitle: 'Das zentrale Thema ist die erste Zeile der Markdown-Datei. Übernimm sie exakt so',
     focus: 'Lerngruppe und Schwerpunkt',
     list: 'Verwende jeden der folgenden [COUNT] Einträge genau einmal in meiner Schreibweise. Ersetze oder ergänze keinen Eintrag.',
     attachments: { text: 'den eingefügten Text', pdf: 'die angehängte PDF-Datei', docx: 'das angehängte Word-Dokument', image: 'das angehängte Bild' },
@@ -29,9 +31,10 @@ const instructions: Record<MaterialLanguage, MarkdownInstructions> = {
     delivery: 'Erstelle eine herunterladbare UTF-8-Datei „[FILE]“. Die Datei enthält ausschließlich die Importzeilen, ohne Codeblockmarkierungen oder Kommentare. Falls du keine Datei erstellen kannst, gib nur den vollständigen Dateiinhalt in einem einzigen kopierbaren Codeblock aus.',
   },
   English: {
-    role: 'You are a teacher. Prepare material in English for my class to import into [APP] ([URL]).',
+    role: 'You are a teacher. Prepare material in English for my class.',
     level: 'Adapt vocabulary and complexity to CEFR level [CEFR].',
     topic: 'Topic',
+    mapTitle: 'Use this exact first line of the Markdown file for the central topic',
     focus: 'Learners and focus',
     list: 'Use each of the following [COUNT] entries exactly once with my spelling. Do not substitute or add entries.',
     attachments: { text: 'the pasted text', pdf: 'the attached PDF', docx: 'the attached Word document', image: 'the attached image' },
@@ -41,9 +44,10 @@ const instructions: Record<MaterialLanguage, MarkdownInstructions> = {
     delivery: 'Create a downloadable UTF-8 file named “[FILE]”. Include only import lines in the file, without code fences or commentary. If file creation is unavailable, return only the complete file contents in a single copyable code block.',
   },
   italiano: {
-    role: 'Sei un insegnante. Prepara in italiano materiale per la mia classe da importare in [APP] ([URL]).',
+    role: 'Sei un insegnante. Prepara in italiano materiale per la mia classe.',
     level: 'Adatta il lessico e la complessità al livello [CEFR] del QCER.',
     topic: 'Tema',
+    mapTitle: 'Il tema centrale va nella prima riga del file Markdown. Scrivi esattamente',
     focus: 'Classe e obiettivo',
     list: 'Usa ciascuna delle seguenti [COUNT] voci una sola volta, rispettandone la grafia. Non sostituire né aggiungere voci.',
     attachments: { text: 'il testo incollato', pdf: 'il PDF allegato', docx: 'il documento Word allegato', image: 'l’immagine allegata' },
@@ -53,9 +57,10 @@ const instructions: Record<MaterialLanguage, MarkdownInstructions> = {
     delivery: 'Crea un file UTF-8 scaricabile chiamato “[FILE]”. Il file deve contenere solo le righe da importare, senza delimitatori di blocchi di codice né commenti. Se non puoi creare file, restituisci soltanto il contenuto completo in un unico blocco di codice copiabile.',
   },
   français: {
-    role: 'Tu es enseignant. Prépare en français un support pour ma classe à importer dans [APP] ([URL]).',
+    role: 'Tu es enseignant. Prépare en français un support pour ma classe.',
     level: 'Adapte le lexique et la complexité au niveau [CEFR] du CECR.',
     topic: 'Thème',
+    mapTitle: 'Le sujet central figure sur la première ligne du fichier Markdown. Recopie exactement cette ligne',
     focus: 'Classe et objectif',
     list: 'Utilise chacune des [COUNT] entrées suivantes une seule fois en conservant mon orthographe. Ne remplace et n’ajoute aucune entrée.',
     attachments: { text: 'le texte collé', pdf: 'le PDF joint', docx: 'le document Word joint', image: 'l’image jointe' },
@@ -65,9 +70,10 @@ const instructions: Record<MaterialLanguage, MarkdownInstructions> = {
     delivery: 'Crée un fichier UTF-8 téléchargeable nommé « [FILE] ». Inclus uniquement les lignes à importer, sans délimiteurs de bloc de code ni commentaires. Si tu ne peux pas créer de fichier, fournis uniquement son contenu intégral dans un seul bloc de code à copier.',
   },
   español: {
-    role: 'Eres docente. Prepara en español material para mi clase para importarlo en [APP] ([URL]).',
+    role: 'Eres docente. Prepara en español material para mi clase.',
     level: 'Adapta el vocabulario y la complejidad al nivel [CEFR] del MCER.',
     topic: 'Tema',
+    mapTitle: 'El tema central va en la primera línea del archivo Markdown. Escribe exactamente',
     focus: 'Grupo y objetivo',
     list: 'Usa cada una de las siguientes [COUNT] entradas una sola vez con la grafía original. No sustituyas ni añadas entradas.',
     attachments: { text: 'el texto pegado', pdf: 'el PDF adjunto', docx: 'el documento de Word adjunto', image: 'la imagen adjunta' },
@@ -82,19 +88,24 @@ export function markdownPrompt(
   editor: MarkdownEditor, config: MarkdownConfig, task: string, rules: string[]
 ): string {
   const { targetLanguage, source, cefr, focus } = config;
-  const target = MARKDOWN_TARGETS[editor];
+  const { file } = MARKDOWN_TARGETS[editor];
   const copy = instructions[targetLanguage];
-  const parts = [fill(copy.role, { APP: target.name, URL: target.url }), task];
+  const parts = [copy.role, task];
   if (cefr) parts.push(fill(copy.level, { CEFR: cefr }));
   if (focus?.trim()) parts.push(copy.focus + ': ' + focus.trim());
   if (source.kind === 'list') {
     parts.push('', fill(copy.list, { COUNT: String(source.entries.length) }),
       ...source.entries.map(entry => '- ' + entry));
   } else {
-    parts.push('', source.kind === 'topic'
-      ? copy.topic + ': ' + source.topic.trim()
-      : fill(copy.source, { SOURCE: copy.attachments[source.kind] }));
+    if (source.kind === 'topic') {
+      const topic = source.topic.trim();
+      parts.push('', editor === 'mindmap'
+        ? copy.mapTitle + ':\n# ' + topic
+        : copy.topic + ': ' + topic);
+    } else {
+      parts.push('', fill(copy.source, { SOURCE: copy.attachments[source.kind] }));
+    }
     if (source.count) parts.push(fill(copy.count, { COUNT: String(source.count) }));
   }
-  return [...parts, '', ...rules, copy.check, '', fill(copy.delivery, { FILE: target.file })].join('\n');
+  return [...parts, '', ...rules, copy.check, '', fill(copy.delivery, { FILE: file })].join('\n');
 }

@@ -71,6 +71,8 @@
             <mat-error>Bitte geben Sie ein Thema ein.</mat-error>
             @if (fields.topic.dirty && fields.topic.value && !fields.topic.value.trim()) {
               <mat-hint class="error">Bitte geben Sie ein Thema ein.</mat-hint>
+            } @else if (isMap) {
+              <mat-hint>Geben Sie das Thema in der Zielsprache ein. Es steht so in der Mitte der Mindmap.</mat-hint>
             }
           </mat-form-field>
         } @else if (from === 'list') {
@@ -159,6 +161,7 @@
       @if (result(); as output) {
         <app-prompt-result [result]="output" [savedText]="savedText()" [saving]="saving()"
           (save)="saveToLibrary($event)" />
+        <app-markdown-link [editor]="editor" />
       }
     </mat-card-content>
   </mat-card>

@@ -37,6 +37,7 @@ test('vocabulary: generate (manual mode) without leftover placeholders', async (
   const prompt = await generatedPrompt(page);
   expectNoPlaceholders(prompt);
   expect(prompt).toContain('house, garden, tree');
+  await expect(page.locator('app-markdown-link')).toHaveCount(0);
 });
 
 test('vocabulary: pasted word list splits into chips', async ({ page }) => {
@@ -592,7 +593,26 @@ test('reading: older saved prompts keep their text and get a default goal on reg
   await expect(viewer).toHaveText('Original prompt with manual edits');
 });
 
-async function reopenMarkdownPrompt(page: Page, category: string, route: string) {
+async function reopenMarkdownPrompt(page: Page, category: string, route: 'mindmap' | 'puzzle') {
+  const [name, url] = route === 'mindmap'
+    ? ['BAF Maps', 'https://baf-maps.netlify.app/']
+    : ['Puzzle Maker', 'https://puzzmaker.netlify.app/#/make'];
+  const link = page.getByRole('link', { name: new RegExp(name + ' öffnen') });
+  const prompt = await page.locator('.prompt-container pre').innerText();
+  expect(prompt).not.toMatch(/BAF Maps|Puzzle Maker|netlify\.app/);
+  await expect(link).toHaveAttribute('href', url);
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link.locator('img')).toHaveJSProperty('complete', true);
+  expect(await link.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (value: string) => sessionStorage.setItem('testCopy', value) },
+    });
+  });
+  await page.getByRole('button', { name: 'Prompt in die Zwischenablage kopieren' }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem('testCopy'))).toBe(prompt);
+
   const save = page.getByRole('button', { name: 'In Bibliothek speichern' });
   await save.click();
   const dialog = page.getByRole('dialog');
@@ -601,6 +621,9 @@ async function reopenMarkdownPrompt(page: Page, category: string, route: string)
   await page.goto('/library');
   await selectMat(page, 'category', category);
   await expect(page.locator('.prompt-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Prompt anzeigen', exact: true }).click();
+  await expect(page.locator('.prompt-container pre')).toHaveText(prompt);
+  await expect(link).toHaveAttribute('href', url);
   await page.getByRole('button', { name: 'Prompt im Editor öffnen' }).click();
   await page.waitForURL('**/' + route);
 }
@@ -625,8 +648,9 @@ test('mindmap: a German subject map keeps branch order, count and focus without 
   await count.fill('9');
   await page.locator('[formcontrolname=focus]').fill('9. Klasse');
   const prompt = await generatedPrompt(page);
-  expect(prompt).toContain('BAF Maps');
+  expect(prompt).not.toContain('BAF Maps');
   expect(prompt).toContain('mindmap.md');
+  expect(prompt.match(/^# .+$/gm)).toEqual(['# Gewaltenteilung']);
   expect(prompt).toContain('Genau 9 Einträge');
   expect(prompt).toContain('## Legislative\n## Exekutive\n## Judikative');
   expect(prompt).toContain('9. Klasse');
@@ -675,7 +699,7 @@ test('puzzle: use the exact list, switch clue formats and restore the word searc
   await list.fill('treno, caffè\nvaligia');
   await selectMat(page, 'clues', 'Deutsche Übersetzungen');
   const crossword = await generatedPrompt(page);
-  expect(crossword).toContain('Puzzle Maker');
+  expect(crossword).not.toContain('Puzzle Maker');
   expect(crossword).toContain('puzzle.md');
   expect(crossword).toContain('cruciverba');
   expect(crossword).toContain('Soluzione,Indizio');
