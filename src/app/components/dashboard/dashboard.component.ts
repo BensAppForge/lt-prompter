@@ -64,13 +64,6 @@ export class DashboardComponent {
       description: 'Ihre Klasse mit einer Figur in der Zielsprache ins Gespräch bringen.',
     },
     {
-      title: 'Bibliothek',
-      icon: 'local_library',
-      color: 'library',
-      route: '/library',
-      description: 'Gespeicherte Prompts öffnen, anpassen und in Sammlungen organisieren.',
-    },
-    {
       title: 'Mindmap',
       icon: 'hub',
       color: 'teal',
@@ -83,6 +76,13 @@ export class DashboardComponent {
       color: 'purple',
       route: EDITOR_ROUTES.puzzle,
       description: 'Kreuzworträtsel und Wortsuchrätsel für Puzzle Maker vorbereiten.',
+    },
+    {
+      title: 'Bibliothek',
+      icon: 'local_library',
+      color: 'library',
+      route: '/library',
+      description: 'Gespeicherte Prompts öffnen, anpassen und in Sammlungen organisieren.',
     },
   ] as const;
 }

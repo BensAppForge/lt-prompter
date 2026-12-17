@@ -293,6 +293,7 @@ test('output as file: prompt asks for the chosen file, saved prompt restores it'
   const prompt = await result.innerText();
   expectNoPlaceholders(prompt);
   expect(prompt).toContain('a Word document (.docx) and a PDF file');
+  expect(prompt).toContain('bold with green font colour (#008000)');
   expect(prompt).toContain('If you cannot create files');
 
   await page.locator('.save-button').click();
@@ -324,6 +325,34 @@ test('output as file: not offered for Korrektur or mind-map markdown', async ({ 
   await expect(page.locator('app-output-format-field')).toHaveCount(0);
 });
 
+test('persona chat: modes replace each other and the fixed reply follows the target language', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/persona');
+  await selectMat(page, 'targetLanguage', 'English');
+  await selectMat(page, 'cefr', 'A2');
+  await page.locator('input[formcontrolname=persona]').fill('Grace Hopper');
+  const modes = page.locator('[formcontrolname=languageMode]');
+  const result = page.locator('.prompt-container pre');
+  const generate = page.getByRole('button', { name: 'Prompt generieren' });
+  await generate.click();
+  await expect(result).toContainText('kindly ask them to continue in English');
+  await modes.getByText('Antworten', { exact: true }).click();
+  await generate.click();
+  await expect(result).toContainText('without commenting on their choice of language');
+  await expect(result).not.toContainText('kindly ask');
+  await modes.getByText('Nur Standardsatz').click();
+  await expect(page.locator('.fixed-reply')).toContainText("Sorry, I don't understand you.");
+  await generate.click();
+  await expect(result).toContainText("Sorry, I don't understand you.");
+  await expect(result).not.toContainText('without commenting');
+  await selectMat(page, 'targetLanguage', 'Español');
+  await expect(page.locator('.fixed-reply')).toContainText('Lo siento, no te entiendo.');
+  await generate.click();
+  await expect(result).toContainText('Lo siento, no te entiendo.');
+  await expect(result).not.toContainText("Sorry, I don't understand you.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('persona chat: generate, save and reopen from the library', async ({ page }) => {
   await page.goto('/dashboard');
   await page.locator('.card-link', { hasText: 'Persona-Chat' }).click();
@@ -340,6 +369,7 @@ test('persona chat: generate, save and reopen from the library', async ({ page }
     .locator('textarea[formcontrolname="researchGoal"]')
     .fill('Scoprire quali macchine ha disegnato Leonardo');
   await page.locator('input[formcontrolname="stopWord"]').fill('Ciao Leonardo');
+  await page.getByText('Nur Standardsatz', { exact: true }).click();
 
   const prompt = await generatedPrompt(page);
   expectNoPlaceholders(prompt);
@@ -353,6 +383,7 @@ test('persona chat: generate, save and reopen from the library', async ({ page }
   expect(prompt).toContain('4. Regole da rispettare');
   expect(prompt).toContain('5. Per concludere');
   expect(prompt).toContain('possono scrivere «Ciao Leonardo»');
+  expect(prompt).toContain('Mi dispiace, non ti capisco.');
   expect(prompt).not.toContain('FINE');
   expect(prompt).not.toContain('Formato di output');
 
@@ -371,6 +402,8 @@ test('persona chat: generate, save and reopen from the library', async ({ page }
   await page.waitForURL('**/persona');
   await expect(page.locator('input[formcontrolname="persona"]')).toHaveValue('Leonardo da Vinci');
   await expect(page.locator('mat-select[formcontrolname="cefr"]')).toContainText('A2');
+  await expect(page.locator('.fixed-reply')).toContainText('Mi dispiace, non ti capisco.');
+  expect(await generatedPrompt(page)).toBe(prompt);
 });
 
 test('library: discarded drafts keep the last saved revision in the viewer and clipboard', async ({ page }) => {
@@ -455,6 +488,7 @@ test('narrow screens: all editors fit and toolbar links stay reachable in dark m
     cards.map(card => card.getAttribute('href')!)
   );
   expect(links).toHaveLength(10);
+  expect(links.at(-1)).toBe('/library');
   for (const route of links) {
     await page.goto(route);
     await expect(page.locator('.page-container')).toBeVisible();
@@ -543,6 +577,7 @@ test('grammar: preserve the learning goal, solution rule and file format when re
   expect(original).toContain("Presenta l'esercizio sotto forma di dialogo.");
   expect(original).not.toContain('3 o 4 esempi');
   expect(original).toContain('Fornisci le soluzioni riempiendo gli spazi con le forme corrette in grassetto.');
+  expect(original).toContain('in grassetto e in verde (colore del carattere #008000)');
   expect(original).toContain('un documento Word (.docx) e un file PDF');
   const save = page.getByRole('button', { name: 'In Bibliothek speichern' });
   await save.click();

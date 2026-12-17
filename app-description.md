@@ -12,7 +12,7 @@ Mit LT Prompter formulieren Sie Arbeitsaufträge für ein KI-Tool. Sie wählen d
 | Übung klonen | Vorlage für eine neue Übungsvariante und bei Bedarf eine andere Aufgabenzahl |
 | Wortfelder | Thema oder Quelle und Darstellung als Tabelle oder Mindmap in Markdown |
 | Korrektur | Ausführliche Korrektur oder eine reduzierte Übungsseite mit Hinweisen für Lernende |
-| Persona-Chat | Gesprächsrolle, Themen, Gesprächsziel und Regeln für den Abschluss |
+| Persona-Chat | Gesprächsrolle, Themen, Gesprächsziel, Reaktion auf andere Sprachen und Abschluss |
 | Mindmap | Wortschatz oder Sachthema, gewünschte Hauptäste und Einträge für BAF Maps |
 | Worträtsel | Kreuzworträtsel oder Wortsuchrätsel, Wörter und Hinweise für Puzzle Maker |
 
@@ -25,7 +25,11 @@ Die Felder **Lernziel** und **Lesefokus** sind optional. In der Voreinstellung r
 
 Nach dem Hinzufügen eines Phänomens können Sie unter **Infinitive** die gewünschten Verben angeben. Trennen Sie die Einträge durch Kommas oder Zeilenumbrüche. Zu jedem Eintrag entsteht eine Lücke mit dem Infinitiv direkt dahinter in Klammern. Das Feld **Hinweis für die KI** ist für Ihre Anweisungen bestimmt. Wählen Sie mehr Beispiele als Einträge, beginnt die Liste wieder von vorn.
 
-Auf Arbeitsblättern sind für handschriftliche Antworten doppelter Zeilenabstand (2,0) und zwei Unterstriche pro Zeichen der einzusetzenden Lösung vorgesehen. In Tabellen dient der Zellrahmen als Schreiblinie.
+Auf Arbeitsblättern sind für handschriftliche Antworten doppelter Zeilenabstand (2,0) und zwei Unterstriche pro Zeichen der einzusetzenden Lösung vorgesehen. In Tabellen dient der Zellrahmen als Schreiblinie. Im Lösungsteil fordert der Prompt für jede Antwort Fettdruck und grüne Schrift (#008000). Manche Chats unterstützen keine Schriftfarben.
+
+## Persona-Chat
+
+Die Persona antwortet immer in der Zielsprache. Schreiben Lernende in einer anderen Sprache, kann sie die Frage beantworten, zusätzlich freundlich an die Zielsprache erinnern oder ausschließlich den angezeigten Standardsatz verwenden. Die freundliche Erinnerung ist voreingestellt. Das Stopp-Wort und die Hilfe bei ernsten Problemen haben Vorrang.
 
 ## Markdown-Dateien für zwei kostenlose Apps
 

@@ -83,6 +83,28 @@ describe('Worksheet instructions', () => {
       }
     });
 
+    it(`requires actual bold green answer text across worksheet and delivery types in ${targetLanguage}`, () => {
+      const style = {
+        English: 'bold with green font colour',
+        français: 'en gras et en vert',
+        español: 'negrita y color de fuente verde',
+        italiano: 'in grassetto e in verde',
+      }[targetLanguage];
+      const prompts = [
+        service.generateGrammarPrompt({ ...base, phenomena: [listed] }, targetLanguage),
+        service.generateVocabularyPrompt({ ...words, exerciseTypes: ['matching', 'gap-filling'] }),
+        service.generateComprehensionPrompt({ ...source, exercises: ['true-false', 'matching'] }),
+        service.generateClonePrompt(source),
+      ];
+      for (const body of prompts) {
+        for (const { value } of OUTPUT_FORMATS) {
+          const prompt = appendOutputFormat(body, targetLanguage, value);
+          expect(prompt).toContain(style);
+          expect(prompt.match(/#008000/g)).toEqual(['#008000']);
+        }
+      }
+    });
+
     it(`keeps the original solution line and delivery block in ${targetLanguage}`, () => {
       const body = service.generateGrammarPrompt({ ...base, phenomena: [listed] }, targetLanguage);
       expect(body.endsWith('- ' + grammar.requirements.at(-1))).toBeTrue();

@@ -351,4 +351,15 @@ export const HISTORY: readonly Version[] = [
       • Beide Promptarten können Sie in der Bibliothek speichern, filtern und wieder im Editor öffnen.
     `.trim(),
   },
+  {
+    id: 29,
+    versionNumber: '1.12.1',
+    releaseDate: new Date('2026-12-16'),
+    shortDescription: 'Direkt zu BAF Maps und Puzzle Maker',
+    longDescription: `
+      • Unter dem fertigen Prompt öffnen Sie die passende App über ihr Symbol und ihren Namen. Den Link finden Sie auch in der Bibliothek.
+      • Neue Prompts für Mindmaps und Worträtsel enthalten die genauen Formatvorgaben ohne App-Namen und Webadresse. Bereits gespeicherte Texte bleiben unverändert.
+      • Bei Mindmaps gibt der Prompt das eingegebene Thema als einzige Hauptüberschrift vor, damit es beim Import in der Mitte steht.
+    `.trim(),
+  },
 ];

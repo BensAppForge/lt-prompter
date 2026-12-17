@@ -1,6 +1,6 @@
 {
   "name": "lt-prompter",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "engines": {
     "node": ">=22.0.0"
   },

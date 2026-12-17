@@ -87,6 +87,32 @@
           <p class="field-hint">{{ conversationStyleHint() }}</p>
         </div>
 
+        <div class="style-section">
+          <span class="field-label" id="persona-language-label">Bei Nachrichten in einer anderen Sprache</span>
+          <mat-button-toggle-group class="language-modes" formControlName="languageMode"
+            aria-labelledby="persona-language-label" aria-describedby="persona-language-hint">
+            @for (mode of languageModes; track mode.value) {
+              <mat-button-toggle [value]="mode.value">{{ mode.label }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+          <p class="field-hint" id="persona-language-hint" aria-live="polite">
+            @switch (form.controls['languageMode'].value) {
+              @case ('answer') {
+                Die Persona antwortet in der Zielsprache, ohne die Sprachwahl zu kommentieren.
+              }
+              @case ('remind') {
+                Die Persona antwortet in der Zielsprache und bittet freundlich, diese ebenfalls zu verwenden.
+              }
+              @case ('strict') {
+                Die Persona geht auf den Inhalt nicht ein und antwortet nur mit einem festen Satz in der Zielsprache.
+                @if (fixedReply(); as reply) {
+                  <strong class="fixed-reply" [attr.lang]="getLanguageCode(form.controls['targetLanguage'].value)">„{{ reply }}“</strong>
+                }
+              }
+            }
+          </p>
+        </div>
+
         <div class="item-count-section">
           <div class="count-row">
             <span class="count-label">Sätze pro Antwort (höchstens)</span>

@@ -402,6 +402,37 @@ describe('PromptTemplateService', () => {
         ...overrides,
       });
 
+    for (const targetLanguage of LANGUAGES) {
+      it(`uses exactly the selected response to another language in ${targetLanguage}`, () => {
+        const [always, answer, reminder, fixed] = {
+          English: ['Write only in English', 'without commenting', 'kindly ask', "Sorry, I don't understand you."],
+          français: ['uniquement en français', 'sans commenter', 'invitez-le gentiment', 'Pardon, je ne te comprends pas.'],
+          español: ['únicamente en español', 'sin comentar', 'pídele amablemente', 'Lo siento, no te entiendo.'],
+          italiano: ['soltanto in italiano', 'senza commentare', 'chiedigli gentilmente', 'Mi dispiace, non ti capisco.'],
+        }[targetLanguage];
+        const modes = { answer, remind: reminder, strict: fixed };
+        for (const languageMode of ['answer', 'remind', 'strict'] as const) {
+          const prompt = persona({ targetLanguage, languageMode, conversationStyle: 'dialogue',
+            errorHandling: 'explicit', closingFeedback: true, stopWord: 'STOPP' });
+          expect(prompt).not.toMatch(PLACEHOLDER);
+          expect(prompt).toContain(always);
+          expect(prompt).toContain('STOPP');
+          expect(Object.values(modes).filter(rule => prompt.includes(rule))).toEqual([modes[languageMode]]);
+          expect(prompt).not.toContain('#008000');
+        }
+        expect(persona({ targetLanguage })).toEqual(persona({ targetLanguage, languageMode: 'remind' }));
+      });
+    }
+
+    it('keeps strict replies independent of normal corrections and follow-up questions', () => {
+      const prompt = persona({ targetLanguage: 'English', languageMode: 'strict',
+        errorHandling: 'explicit', conversationStyle: 'dialogue' });
+      expect(prompt).toContain('Add no answer, translation, correction or follow-up question');
+      expect(prompt).toContain('Accept imperfect English');
+      expect(prompt).toContain('trusted adult');
+      expect(prompt).not.toContain('END');
+    });
+
     it('contains the essentials of a persona chat', () => {
       const prompt = persona({
         personaDescription: 'pittore e inventore del Rinascimento.',

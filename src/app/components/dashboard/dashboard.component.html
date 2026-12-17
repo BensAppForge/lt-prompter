@@ -28,8 +28,7 @@
   </header>
   <nav class="cards-grid" aria-label="Übungen und Bibliothek">
     @for (card of cards; track card.route) {
-      <a class="card-link" [routerLink]="card.route" [attr.data-tone]="card.color"
-        [class.companion]="card.route === '/mindmap' || card.route === '/puzzle'">
+      <a class="card-link" [routerLink]="card.route" [attr.data-tone]="card.color">
         <mat-card appearance="outlined">
           <mat-icon class="card-icon">{{ card.icon }}</mat-icon>
           <mat-icon class="arrow">arrow_forward</mat-icon>

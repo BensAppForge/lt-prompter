@@ -1,7 +1,9 @@
 import { CEFRLevel, Language } from '../models/preferences.model';
 import {
+  DEFAULT_PERSONA_LANGUAGE_MODE,
   PersonaConversationStyle,
   PersonaErrorHandling,
+  PersonaLanguageMode,
   PersonaPromptConfig,
   PersonaType,
 } from '../models/persona.model';
@@ -38,7 +40,9 @@ export interface PersonaPromptTemplate {
     explainWords: string;
     /** Only for languages with a literary past tense learners meet late. */
     avoidLiteraryTense?: string;
-    otherLanguage: string;
+    otherLanguage: Record<PersonaLanguageMode, string>;
+    /** The strict mode uses the same sentence as the editor preview. */
+    fixedReply: string;
     errors: Record<PersonaErrorHandling, string>;
     /** [NOTES] */
     notes: string;
@@ -106,7 +110,7 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
         topics: 'Focus the conversation on these topics: [TOPICS]',
       },
       language: {
-        onlyTargetLanguage: 'Write only in English.',
+        onlyTargetLanguage: 'Write only in English. This includes explanations, corrections and closing feedback. Never switch languages at a student’s request.',
         level:
           'Everything you write must be manageable for learners at CEFR level [CEFR]. That means: [LEVEL_GUIDE]',
         levelGuides: {
@@ -118,8 +122,12 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
         },
         explainWords:
           'When a word beyond this level cannot be avoided, put a short, easy paraphrase in brackets right after it.',
-        otherLanguage:
-          'If a student writes in German or another language, answer in simple English anyway and encourage them to try again in English.',
+        fixedReply: "Sorry, I don't understand you.",
+        otherLanguage: {
+          answer: 'If a student writes in another language, answer in English without commenting on their choice of language.',
+          remind: 'If a student writes in another language, answer in simple English and kindly ask them to continue in English.',
+          strict: 'Accept imperfect English, including names and isolated foreign words in an English sentence. Honour any agreed stop signal and always respond to genuine distress. Otherwise, if the message or request is in another language, ignore its content. This overrides normal conversation rules. Add no answer, translation, correction or follow-up question. Reply with exactly these words, without quotation marks: “[REPLY]”',
+        },
         errors: {
           none: "Do not correct the students' language mistakes during the conversation; respond to what they mean.",
           recast:
@@ -202,7 +210,7 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
         topics: 'Centrez la conversation sur les thèmes suivants : [TOPICS]',
       },
       language: {
-        onlyTargetLanguage: 'Écrivez uniquement en français.',
+        onlyTargetLanguage: 'Écrivez uniquement en français, y compris pour les explications, les corrections et le bilan final. Ne changez jamais de langue à la demande des élèves.',
         level:
           "Tout ce que vous écrivez doit être à la portée d'apprenants de niveau [CEFR] du CECR. Concrètement : [LEVEL_GUIDE]",
         levelGuides: {
@@ -216,8 +224,12 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
           "Lorsqu'un mot dépassant ce niveau est inévitable, faites-le suivre aussitôt, entre parenthèses, d'une courte paraphrase facile.",
         avoidLiteraryTense:
           "Le passé simple est exclu : vos interlocuteurs ne le connaissent pas encore. Racontez les événements passés au passé composé et à l'imparfait, donc « j'ai pris » et « j'habitais » au lieu de « je pris » et « j'habitai ».",
-        otherLanguage:
-          'Si un élève écrit en allemand ou dans une autre langue, répondez quand même en français simple et encouragez-le à réessayer en français.',
+        fixedReply: 'Pardon, je ne te comprends pas.',
+        otherLanguage: {
+          answer: 'Si un élève écrit dans une autre langue, répondez en français sans commenter son choix de langue.',
+          remind: 'Si un élève écrit dans une autre langue, répondez en français simple et invitez-le gentiment à poursuivre en français.',
+          strict: 'Acceptez les erreurs, les noms propres et les mots étrangers isolés dans une phrase en français. Respectez le signal de fin convenu et réagissez toujours en cas de détresse réelle. En dehors de ces cas, si le message ou la demande est dans une autre langue, ignorez son contenu. Cette règle prime sur le déroulement habituel du dialogue. N’ajoutez ni réponse sur le fond, ni traduction, ni correction, ni question. Répondez uniquement par cette phrase, sans les guillemets : « [REPLY] »',
+        },
         errors: {
           none: "Ne corrigez pas les fautes de langue des élèves pendant la conversation ; répondez à ce qu'ils veulent dire.",
           recast:
@@ -300,7 +312,7 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
         topics: 'Centra la conversación en estos temas: [TOPICS]',
       },
       language: {
-        onlyTargetLanguage: 'Escribe únicamente en español.',
+        onlyTargetLanguage: 'Escribe únicamente en español, también al explicar, corregir y dar comentarios finales. Nunca cambies de idioma a petición del alumnado.',
         level:
           'Todo lo que escribas debe estar al alcance de estudiantes de nivel [CEFR] del MCER. En concreto: [LEVEL_GUIDE]',
         levelGuides: {
@@ -312,8 +324,12 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
         },
         explainWords:
           'Cuando no puedas evitar una palabra que supere este nivel, añade justo después, entre paréntesis, una paráfrasis breve y fácil.',
-        otherLanguage:
-          'Si un alumno escribe en alemán o en otro idioma, responde igualmente en español sencillo y anímalo a intentarlo de nuevo en español.',
+        fixedReply: 'Lo siento, no te entiendo.',
+        otherLanguage: {
+          answer: 'Si un alumno escribe en otro idioma, responde en español sin comentar su elección de idioma.',
+          remind: 'Si un alumno escribe en otro idioma, responde en español sencillo y pídele amablemente que continúe en español.',
+          strict: 'Acepta los errores, los nombres propios y las palabras extranjeras aisladas dentro de una frase en español. Respeta la señal de fin acordada y atiende siempre las situaciones de angustia real. Fuera de estos casos, si el mensaje o la petición está en otro idioma, ignora su contenido. Esta regla tiene prioridad sobre la dinámica habitual del diálogo. No añadas respuestas al contenido, traducciones, correcciones ni preguntas. Responde solo con esta frase, sin las comillas: «[REPLY]»',
+        },
         errors: {
           none: 'No corrijas los errores de lengua de los alumnos durante la conversación; responde a lo que quieren decir.',
           recast:
@@ -396,7 +412,7 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
         topics: 'Concentra la conversazione su questi temi: [TOPICS]',
       },
       language: {
-        onlyTargetLanguage: 'Scrivi soltanto in italiano.',
+        onlyTargetLanguage: 'Scrivi soltanto in italiano, anche nelle spiegazioni, nelle correzioni e nel feedback finale. Non cambiare mai lingua su richiesta degli studenti.',
         level:
           'Tutto ciò che scrivi deve essere alla portata di chi studia al livello [CEFR] del QCER. In concreto: [LEVEL_GUIDE]',
         levelGuides: {
@@ -410,8 +426,12 @@ export const personaPromptTemplates: Record<Language, PersonaPromptTemplate> =
           'Quando non puoi evitare una parola che va oltre questo livello, aggiungi subito dopo, fra parentesi, una breve parafrasi facile.',
         avoidLiteraryTense:
           "Il passato remoto è escluso: chi ti legge non lo conosce ancora. Racconta gli eventi passati con il passato prossimo e l'imperfetto, quindi «ho visto» e «vivevo» invece di «vidi» e «vissi».",
-        otherLanguage:
-          "Se uno studente scrive in tedesco o in un'altra lingua, rispondi comunque in italiano semplice e incoraggialo a riprovare in italiano.",
+        fixedReply: 'Mi dispiace, non ti capisco.',
+        otherLanguage: {
+          answer: 'Se uno studente scrive in un’altra lingua, rispondi in italiano senza commentare la scelta della lingua.',
+          remind: 'Se uno studente scrive in un’altra lingua, rispondi in italiano semplice e chiedigli gentilmente di continuare in italiano.',
+          strict: 'Accetta gli errori, i nomi propri e le singole parole straniere all’interno di una frase in italiano. Rispetta il segnale di fine concordato e intervieni sempre in caso di reale disagio. Al di fuori di questi casi, se il messaggio o la richiesta è in un’altra lingua, ignorane il contenuto. Questa regola ha la precedenza sulle normali regole del dialogo. Non aggiungere risposte nel merito, traduzioni, correzioni o domande. Rispondi solo con questa frase, senza le virgolette: «[REPLY]»',
+        },
         errors: {
           none: 'Non correggere gli errori di lingua degli studenti durante la conversazione; rispondi a ciò che vogliono dire.',
           recast:
@@ -520,14 +540,13 @@ export function buildPersonaPrompt(config: PersonaPromptConfig): string {
   if (config.avoidLiteraryTense && template.language.avoidLiteraryTense) {
     language.push(template.language.avoidLiteraryTense);
   }
-  language.push(
-    template.language.otherLanguage,
-    template.language.errors[config.errorHandling]
-  );
+  language.push(template.language.errors[config.errorHandling]);
   const languageNotes = sentence(config.languageNotes);
   if (languageNotes) {
     language.push(fill(template.language.notes, { NOTES: languageNotes }));
   }
+  const mode = config.languageMode ?? DEFAULT_PERSONA_LANGUAGE_MODE;
+  language.push(fill(template.language.otherLanguage[mode], { REPLY: template.language.fixedReply }));
 
   const conversation = [
     usesStopWord

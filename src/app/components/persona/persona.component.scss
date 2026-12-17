@@ -24,6 +24,26 @@
   margin-bottom: 20px;
 }
 
+.fixed-reply {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-color);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+@media (max-width: 580px) {
+  .language-modes {
+    width: 100%;
+    flex-direction: column;
+    mat-button-toggle {
+      width: 100%;
+      border-left: none;
+      + mat-button-toggle { border-top: 1px solid var(--field-border); }
+    }
+  }
+}
+
 .toggle-row {
   display: flex;
   flex-direction: column;

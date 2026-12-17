@@ -125,7 +125,7 @@ mat-card {
 }
 
 @media (min-width: 1081px) {
-  .companion {
+  .card-link:nth-last-child(-n + 2) {
     grid-column: span 2;
     @include compact-card;
   }

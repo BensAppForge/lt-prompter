@@ -7,7 +7,6 @@ import {
 import {
   AbstractControl,
   FormGroup,
-
   NonNullableFormBuilder,
   ReactiveFormsModule,
   ValidationErrors,
@@ -27,8 +26,10 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { CEFR_LEVELS, CEFRLevel, LANGUAGES, Language } from '../../models/preferences.model';
 import {
+  DEFAULT_PERSONA_LANGUAGE_MODE,
   PERSONA_CONVERSATION_STYLES,
   PERSONA_ERROR_HANDLING,
+  PERSONA_LANGUAGE_MODES,
   PERSONA_LITERARY_TENSE,
   PERSONA_SENTENCE_LIMITS,
   PERSONA_TURN_LIMITS,
@@ -102,6 +103,7 @@ export class PersonaComponent extends BaseExerciseComponent {
 
   readonly personaTypes = PERSONA_TYPES;
   readonly conversationStyles = PERSONA_CONVERSATION_STYLES;
+  readonly languageModes = PERSONA_LANGUAGE_MODES;
   readonly errorHandlingOptions = PERSONA_ERROR_HANDLING;
   readonly sentenceLimits = PERSONA_SENTENCE_LIMITS;
   readonly turnLimits = PERSONA_TURN_LIMITS;
@@ -126,6 +128,7 @@ export class PersonaComponent extends BaseExerciseComponent {
       topics: [''],
       researchGoal: [''],
       conversationStyle: ['interview' as PersonaConversationStyle],
+      languageMode: [DEFAULT_PERSONA_LANGUAGE_MODE],
       errorHandling: ['recast'],
       avoidLiteraryTense: [true],
       languageNotes: [''],
@@ -160,6 +163,11 @@ export class PersonaComponent extends BaseExerciseComponent {
   conversationStyleHint(): string {
     const style = this.form.controls['conversationStyle'].value;
     return this.conversationStyles.find((s) => s.value === style)?.hint ?? '';
+  }
+
+  fixedReply(): string | null {
+    const language = this.form.controls['targetLanguage'].value as Language | '';
+    return language ? personaPromptTemplates[language].language.fixedReply : null;
   }
 
   /** Passato remoto / passé simple, or null for the other languages. */
@@ -223,6 +231,7 @@ export class PersonaComponent extends BaseExerciseComponent {
     };
     oneOf('personaType', this.personaTypes);
     oneOf('conversationStyle', this.conversationStyles);
+    oneOf('languageMode', this.languageModes);
     oneOf('errorHandling', this.errorHandlingOptions);
     for (const key of TEXT_FIELDS) {
       if (typeof saved[key] === 'string') patch[key] = saved[key];
@@ -266,6 +275,7 @@ export class PersonaComponent extends BaseExerciseComponent {
       topics: value.topics,
       researchGoal: value.researchGoal,
       conversationStyle: value.conversationStyle,
+      languageMode: value.languageMode,
       maxSentences: this.maxSentences(),
       errorHandling: value.errorHandling,
       avoidLiteraryTense: value.avoidLiteraryTense,

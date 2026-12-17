@@ -51,6 +51,15 @@ export const PERSONA_CONVERSATION_STYLES: readonly {
   },
 ];
 
+/** The persona always writes in the target language. */
+export const PERSONA_LANGUAGE_MODES = [
+  { value: 'answer', label: 'Antworten' },
+  { value: 'remind', label: 'Mit Erinnerung' },
+  { value: 'strict', label: 'Nur Standardsatz' },
+] as const;
+export type PersonaLanguageMode = typeof PERSONA_LANGUAGE_MODES[number]['value'];
+export const DEFAULT_PERSONA_LANGUAGE_MODE: PersonaLanguageMode = 'remind';
+
 /** How the persona reacts to language mistakes in the learners' messages. */
 export type PersonaErrorHandling = 'none' | 'recast' | 'explicit';
 
@@ -99,6 +108,8 @@ export interface PersonaPromptConfig {
   /** What the learners are supposed to find out. */
   researchGoal?: string;
   conversationStyle: PersonaConversationStyle;
+  /** Omitted by older saved prompts, which used a friendly reminder. */
+  languageMode?: PersonaLanguageMode;
   maxSentences: number;
   errorHandling: PersonaErrorHandling;
   /** Ban the passato remoto / passé simple (ignored for other languages). */

@@ -71,6 +71,14 @@ describe('PersonaComponent', () => {
     expect(prompt).toContain('Dopo circa 8 messaggi');
     expect(prompt).toContain('Il passato remoto è escluso');
     expect(prompt).not.toContain('Formato di output');
+    expect(prompt).toContain('chiedigli gentilmente');
+  });
+
+  it('uses the friendly reminder for older saved forms', async () => {
+    await create({ form: { targetLanguage: 'English', cefr: 'B1', persona: 'Ada' } });
+    expect(component.form.controls['languageMode'].value).toBe('remind');
+    component.onSubmit();
+    expect(component.generatedPrompt()).toContain('kindly ask them to continue in English');
   });
 
   it('ends the chat with the default stop word or the teacher\'s own', async () => {
@@ -136,6 +144,7 @@ describe('PersonaComponent', () => {
         personaType: 'everyday',
         persona: 'Camille',
         conversationStyle: 'nonsense',
+        languageMode: 'invalid',
         closingSummary: 'yes',
         topics: 42,
       },
@@ -148,6 +157,7 @@ describe('PersonaComponent', () => {
     expect(value.personaType).toBe('everyday');
     expect(value.persona).toBe('Camille');
     expect(value.conversationStyle).toBe('interview');
+    expect(value.languageMode).toBe('remind');
     expect(value.closingSummary).toBeTrue();
     expect(value.topics).toBe('');
     expect(component.maxSentences()).toBe(6);
